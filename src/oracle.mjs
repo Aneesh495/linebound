@@ -1,0 +1,105 @@
+// Uses a flat board and maximal-run scans, independent of the engine indexes.
+export function replay(input) {
+  const rules = input?.rules;
+  if (input?.version !== 1 || !rules || !Array.isArray(input.moves)) throw new Error('Invalid position format');
+  const {rows, cols, k, win = 'at-least', opening = 'free', blocked = []} = rules;
+  if (![rows, cols, k].every(n => Number.isInteger(n) && n >= 1 && n <= 1000) ||
+      !['free', 'center', 'center-reply'].includes(opening) ||
+      !['at-least', 'exact'].includes(win) || !Array.isArray(blocked)) throw new Error('Invalid rules');
+  const area = rows * cols;
+  if (blocked.length + input.moves.length > area) throw new Error('Too many placements');
+  const grid = new Uint8Array(area);
+  const validId = id => Number.isInteger(id) && id >= 0 && id < area;
+  for (const id of blocked) {
+    if (!validId(id) || grid[id]) throw new Error('Invalid blocker');
+    grid[id] = 3;
+  }
+  const centerRow = Math.floor(rows / 2);
+  const centerCol = Math.floor(cols / 2);
+  const center = centerRow * cols + centerCol;
+  function far(id) {
+    return Math.abs(Math.floor(id / cols) - centerRow) > 1 || Math.abs(id % cols - centerCol) > 1;
+  }
+  if (opening !== 'free' && grid[center]) throw new Error('Blocked center');
+  if (opening === 'center-reply' && !grid.some((cell, id) => !cell && far(id))) throw new Error('No distant reply');
+
+  function legal(id, ply) {
+    if (!validId(id) || grid[id]) return false;
+    if (opening !== 'free' && ply === 0) return id === center;
+    return opening !== 'center-reply' || ply !== 1 || far(id);
+  }
+
+  function runs(id, player) {
+    const found = [];
+    const row = Math.floor(id / cols);
+    const col = id % cols;
+    for (const [vr, vc] of [[1, 0], [0, 1], [1, -1], [1, 1]]) {
+      const ends = [];
+      let count = 1;
+      for (const sign of [-1, 1]) {
+        let r = row + vr * sign;
+        let c = col + vc * sign;
+        while (r >= 0 && r < rows && c >= 0 && c < cols && grid[r * cols + c] === player) {
+          count++;
+          r += vr * sign;
+          c += vc * sign;
+        }
+        ends.push((r - vr * sign) * cols + c - vc * sign);
+      }
+      if (win === 'exact' ? count === k : count >= k) found.push({start: ends[0], end: ends[1], length: count});
+    }
+    return found;
+  }
+
+  let winner = 0;
+  let lines = [];
+  for (const [ply, id] of input.moves.entries()) {
+    if (winner || !legal(id, ply)) throw new Error('Illegal replay move at ply ' + ply);
+    const player = ply % 2 + 1;
+    grid[id] = player;
+    lines = runs(id, player);
+    if (lines.length) winner = player;
+  }
+  return {grid, legal, runs, winner, lines, area, empty: area - input.moves.length - blocked.length};
+}
+
+export function verifyCertificate(position, cert, {explicit = false} = {}) {
+  const base = replay(position);
+  const ply = position.moves.length;
+  const player = ply % 2 + 1;
+  if (cert?.version !== 1 || cert.player !== player || base.winner || !base.legal(cert.move, ply)) {
+    throw new Error('Illegal certificate root');
+  }
+  if (cert.kind === 'immediate') {
+    const lines = base.runs(cert.move, player);
+    if (!lines.length) throw new Error('Claimed placement does not win');
+    return {plies: 1, covered: 0, lines};
+  }
+  if (cert.kind !== 'fork' || !Array.isArray(cert.holes) || cert.holes.length !== 2 ||
+      cert.holes[0] === cert.holes[1] || base.runs(cert.move, player).length) {
+    throw new Error('Invalid fork shape');
+  }
+  base.grid[cert.move] = player;
+  for (const hole of cert.holes) {
+    if (!base.legal(hole, ply + 2) || !base.runs(hole, player).length) {
+      throw new Error('Fork continuation does not win');
+    }
+  }
+  const defender = 3 - player;
+  let covered = 0;
+  for (let reply = 0; reply < base.area; reply++) {
+    if (!base.legal(reply, ply + 1)) continue;
+    covered++;
+    if (base.runs(reply, defender).length) throw new Error('Defender wins at ' + reply);
+    if (explicit || cert.holes.includes(reply)) {
+      base.grid[reply] = defender;
+      const hole = cert.holes[0] === reply ? cert.holes[1] : cert.holes[0];
+      if (!base.legal(hole, ply + 2) || !base.runs(hole, player).length) {
+        throw new Error('Uncovered defense at ' + reply);
+      }
+      base.grid[reply] = 0;
+    }
+  }
+  if (!covered) throw new Error('Fork placement ends with no defense');
+  return {plies: 3, covered};
+}
