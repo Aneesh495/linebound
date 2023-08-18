@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11171d">
+  <title>Linebound</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="./" aria-label="Linebound home"><span class="logo" aria-hidden="true"></span>linebound</a>
+    <nav aria-label="Position actions">
+      <button id="challenge">Load target-30 challenge</button>
+      <button id="exchange">Import / export</button>
+    </nav>
+  </header>
+  <main>
+    <section class="workspace" aria-label="Game">
+      <div class="stage-head">
+        <div>
+          <h1>Alignment board</h1>
+          <p id="profile"></p>
+        </div>
+        <div class="turn" aria-live="polite"><i id="turn-dot"></i><span id="turn"></span></div>
+      </div>
+      <div class="board-frame" id="frame">
+        <canvas id="board" tabindex="0" aria-label="Alignment grid" aria-describedby="controls cursor-label"></canvas>
+        <span id="cursor-label" class="coordinate" aria-live="polite"></span>
+        <div class="zoom" aria-label="Board view">
+          <button id="out" aria-label="Zoom out">−</button>
+          <button id="fit" aria-label="Center view">Center</button>
+          <button id="in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="replay">
+        <button id="back" aria-label="Previous move">‹</button>
+        <label for="timeline">Replay</label>
+        <input id="timeline" type="range" min="0" max="0" value="0">
+        <output id="ply"></output>
+        <button id="forward" aria-label="Next move">›</button>
+      </div>
+      <p id="controls" class="hint">Arrows to move, Enter to place. Drag to pan. Scroll or pinch to zoom.</p>
+    </section>
+    <aside aria-label="Game controls">
+      <section class="panel">
+        <h2>Setup</h2>
+        <form id="setup">
+          <div class="dimensions">
+            <label>Rows<input name="rows" type="number" min="1" max="1000" value="3" required></label>
+            <label>Columns<input name="cols" type="number" min="1" max="1000" value="3" required></label>
+            <label>Target<input name="k" type="number" min="1" max="1000" value="3" required></label>
+          </div>
+          <div class="rules">
+            <label>Win rule<select name="win"><option value="at-least">At least target</option><option value="exact">Exact target</option></select></label>
+            <label>Opening<select name="opening"><option value="free">Free placement</option><option value="center">Center first</option><option value="center-reply">Distant reply</option></select></label>
+          </div>
+          <label>Blocked cells <span class="muted">(row,col)</span><input name="blocked" type="text" maxlength="10000" placeholder="e.g. 2,3 4,5"></label>
+          <div class="actions"><button class="primary" type="submit">New game</button><button id="undo" type="button">Undo</button></div>
+        </form>
+      </section>
+      <section class="panel analysis">
+        <h2>Analysis</h2>
+        <p id="analysis" role="status">Ready to analyze</p>
+        <div class="actions split"><button class="primary" id="analyze">Analyze</button><button id="cancel" disabled>Cancel</button></div>
+        <div class="actions split"><button id="bot">Bot move</button><button id="watch" aria-pressed="false">Watch bots</button></div>
+      </section>
+      <section class="panel overview">
+        <h2>Overview</h2>
+        <canvas id="map" tabindex="0" aria-label="Board overview. Press Enter to recenter."></canvas>
+      </section>
+    </aside>
+  </main>
+  <p id="error" role="alert" hidden></p>
+  <dialog id="position-dialog">
+    <form method="dialog" class="dialog-head"><h2>Position encoder</h2><button aria-label="Close">×</button></form>
+    <label for="encoded">Versioned JSON for the selected replay position</label>
+    <textarea id="encoded" spellcheck="false"></textarea>
+    <div class="actions"><button class="primary" id="import">Load position</button><button id="copy">Copy JSON</button></div>
+    <p id="position-status" role="status"></p>
+  </dialog>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
