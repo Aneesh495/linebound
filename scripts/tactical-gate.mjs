@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {Board} from '../src/board.mjs';
 import {search, tactics} from '../src/search.mjs';
@@ -22,7 +23,7 @@ export function tacticalGate() {
       const expected = {blocked: 'Illegal certificate root', overline: 'Claimed placement does not win', counterwin: 'Defender wins at'}[fixture.cohort];
       assert.ok(challenged?.startsWith(expected), fixture.id + ' ' + challenged);
     }
-    return {id: fixture.id, status: proof?.kind ?? 'unknown', proof, checked, challenged,
+    return {id: fixture.id, inputSha: createHash('sha256').update(JSON.stringify(fixture.position)).digest('hex'), status: proof?.kind ?? 'unknown', proof, checked, challenged,
       millis: performance.now() - started};
   });
 }
