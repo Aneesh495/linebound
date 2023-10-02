@@ -1,6 +1,8 @@
 import {mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {Board} from '../src/board.mjs';
+import {proofTree} from '../src/proof-tree.mjs';
+import {treeGate} from './tree-gate.mjs';
 import {verifyCertificate} from '../src/oracle.mjs';
 import {arena, arenaRollup} from './arena.mjs';
 import {accept, json, verify, write} from './evidence.mjs';
@@ -12,6 +14,15 @@ const [command, path, proofPath] = process.argv.slice(2);
 const show = value => console.log(JSON.stringify(value, null, 2));
 try {
   switch (command) {
+    case 'tree-proof': {
+      if (!path) show(treeGate());
+      else {
+        const position = await json(path);
+        const result = proofTree(Board.load(position));
+        show({...result, checked: result.certificate ? verifyCertificate(position, result.certificate) : null});
+      }
+      break;
+    }
     case 'exact': show(exactGate()); break;
     case 'stress': show(stress()); break;
     case 'arena': show(arenaRollup(arena())); break;
@@ -41,7 +52,7 @@ try {
     }
     case 'acceptance': await accept(path ?? 'evidence/full'); break;
     case 'verify': await verify(path ?? 'evidence/full'); break;
-    default: throw new Error('Choose exact, stress, arena, prove, demo, verify-proof, acceptance, or verify');
+    default: throw new Error('Choose exact, stress, arena, prove, tree-proof, demo, verify-proof, acceptance, or verify');
   }
 } catch (error) {
   console.error(error.stack);

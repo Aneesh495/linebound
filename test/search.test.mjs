@@ -55,3 +55,20 @@ test('budgeted evaluation never becomes a proof without a witness', () => {
   assert.equal(board.legal(result.move), true);
   assert.equal(board.ply, 0);
 });
+
+test('canonical reflections preserve exact rules, obstacles, and opening roles', async () => {
+  const {canonical, checkedSymmetries} = await import('../src/symmetry.mjs');
+  const rules = {rows: 3, cols: 5, k: 3, win: 'exact', blocked: [0, 4], opening: 'center'};
+  const first = make(rules, [7, 6, 12]);
+  const second = make(rules, [7, 8, 12]);
+  const maps = checkedSymmetries(first.rules);
+  assert.equal(maps.length, 2);
+  assert.equal(canonical(first, maps), canonical(second, maps));
+  const even = make({rows: 4, cols: 6, k: 3, opening: 'center-reply'});
+  assert.equal(checkedSymmetries(even.rules).length, 1);
+});
+
+test('proof-number search emits a five-ply witness with complete defenses', async () => {
+  const {treeGate} = await import('../scripts/tree-gate.mjs');
+  assert.equal(treeGate().checked.plies, 5);
+});
