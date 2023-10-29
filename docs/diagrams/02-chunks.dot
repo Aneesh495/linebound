@@ -1,0 +1,18 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Sparse board layout";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Linear position ID"];
+  n1 [label="Row and column"];
+  n2 [label="32 × 32 tile key"];
+  n3 [label="Local byte index"];
+  n4 [label="Stone map"];
+  n5 [label="Frontier counts"];
+  n0 -> n1;
+  n1 -> n2;
+  n1 -> n3;
+  n2 -> n3 [label="allocated tile"];
+  n0 -> n4;
+  n0 -> n5 [label="up to eight neighbors"];
+}

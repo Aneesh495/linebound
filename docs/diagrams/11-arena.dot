@@ -1,0 +1,18 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Paired match verification";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Seeded starting position"];
+  n1 [label="Engine as X"];
+  n2 [label="Engine as O"];
+  n3 [label="Raw move traces"];
+  n4 [label="Independent terminal replay"];
+  n5 [label="Stratified rollup"];
+  n0 -> n1;
+  n0 -> n2;
+  n1 -> n3;
+  n2 -> n3;
+  n3 -> n4;
+  n4 -> n5;
+}

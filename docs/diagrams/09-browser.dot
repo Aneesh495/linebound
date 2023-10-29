@@ -1,0 +1,18 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Browser interaction lifecycle";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Key, wheel or pointer"];
+  n1 [label="Move or change viewport"];
+  n2 [label="Clipped canvas repaint"];
+  n3 [label="Worker starts analysis"];
+  n4 [label="Cancel terminates worker"];
+  n5 [label="Verified or unresolved result"];
+  n0 -> n1;
+  n1 -> n2;
+  n1 -> n3 [label="Analyze"];
+  n3 -> n4 [label="Cancel"];
+  n3 -> n5 [label="complete"];
+  n5 -> n2 [label="witness marker"];
+}

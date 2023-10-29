@@ -1,0 +1,19 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Threat window projection";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Active frontier candidate"];
+  n1 [label="Scan four clipped axes"];
+  n2 [label="Prefix stone and blocker counts"];
+  n3 [label="Check exact endpoints"];
+  n4 [label="Pick best window and holes"];
+  n5 [label="Root ordering"];
+  n6 [label="Invalidate aligned change"];
+  n0 -> n1;
+  n1 -> n2;
+  n2 -> n3;
+  n3 -> n4;
+  n4 -> n5;
+  n6 -> n4 [label="evict affected"];
+}

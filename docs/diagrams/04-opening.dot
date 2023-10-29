@@ -1,0 +1,21 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Opening legality";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Empty square"];
+  n1 [label="Inspect current ply"];
+  n2 [label="First X placement"];
+  n3 [label="First O placement"];
+  n4 [label="Later placements"];
+  n5 [label="Apply configured mask"];
+  n6 [label="Placement accepted"];
+  n0 -> n1;
+  n1 -> n2;
+  n1 -> n3;
+  n1 -> n4;
+  n2 -> n5;
+  n3 -> n5;
+  n5 -> n6 [label="allowed"];
+  n4 -> n6;
+}
