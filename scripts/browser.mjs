@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {access, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {resolve, join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const output = resolve(process.argv[2] ?? 'build/browser');
@@ -39,6 +40,13 @@ class Session {
     this.pending = new Map();
     this.serial = 0;
     this.errors = [];
+    socket.addEventListener('close', () => {
+      for (const {fail, timer} of this.pending.values()) {
+        clearTimeout(timer);
+        fail(new Error('DevTools transport closed'));
+      }
+      this.pending.clear();
+    });
     socket.addEventListener('message', message => {
       const data = JSON.parse(message.data);
       if (data.method === 'Runtime.exceptionThrown') this.errors.push(data.params.exceptionDetails);
@@ -215,16 +223,17 @@ async function runBrowser(session, home) {
 }
 
 await mkdir(output, {recursive: true});
-const profile = await mkdtemp(join(output, '.chrome-'));
+const profile = await mkdtemp(join(tmpdir(), 'linebound-chrome-'));
 const chrome = await findChrome();
 const server = spawn(process.execPath, ['scripts/serve.mjs'], {
   env: {...process.env, LINEBOUND_PORT: '0'}, stdio: ['ignore', 'pipe', 'inherit'],
 });
 const browser = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking',
-  '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank',
+  '--no-first-run', '--disable-breakpad', '--disable-crash-reporter', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank',
 ], {stdio: 'ignore'});
 let socket;
+let session;
 try {
   const home = await new Promise((done, fail) => {
     server.once('error', fail);
@@ -239,18 +248,25 @@ try {
     socket.addEventListener('open', done, {once: true});
     socket.addEventListener('error', fail, {once: true});
   });
-  const session = new Session(socket);
+  session = new Session(socket);
   const version = await session.send('Browser.getVersion');
   const checks = await runBrowser(session, home);
   const record = {browser: version.product, ...checks};
   await writeFile(join(output, 'browser.json'), JSON.stringify(record, null, 2) + '\n');
   console.log(JSON.stringify({browser: record.browser, checks: record.checks, p95: record.frames.p95}));
 } finally {
-  socket?.close();
   server.kill();
-  browser.kill();
+  if (session && socket.readyState === WebSocket.OPEN) {
+    await Promise.race([session.send('Browser.close').catch(() => {}), delay(600)]);
+  }
+  socket?.close();
   if (browser.exitCode === null && !browser.signalCode) {
-    await Promise.race([new Promise(done => browser.once('exit', done)), delay(1000)]);
+    const ended = new Promise(done => browser.once('exit', done));
+    await Promise.race([ended, delay(1200)]);
+    if (browser.exitCode === null && !browser.signalCode) {
+      browser.kill();
+      await Promise.race([ended, delay(1000)]);
+    }
   }
   await rm(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
 }
