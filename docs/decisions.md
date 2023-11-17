@@ -26,7 +26,7 @@ A sparse 64-bit key selects a raw transposition record, and the exact sorted ide
 
 ## ADR 07. Encode immediate and fork witnesses
 
-Small portable certificates make proof inspection and replay practical at the million-cell stress size. The fork grammar accepts two terminal continuations only when a complete threat scan excludes a defender counterwin. More complex lines use a different verifier grammar or remain unresolved.
+Small portable certificates make proof inspection and replay practical at the million-cell stress size. The fork grammar accepts two terminal continuations only when a complete threat scan excludes a defender counterwin. A forcing chain covers the replies around one hole and links to a child certificate after the block. The number of composed steps is bounded.
 
 ## ADR 08. Expand full replies in residual proof-number search
 

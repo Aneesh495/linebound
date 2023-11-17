@@ -35,4 +35,4 @@ Set `LINEBOUND_CHROME` if Chrome or Chromium has a nonstandard path. Set `LINEBO
 
 ## Method and limits
 
-The board keeps 32 × 32 chunks, a counted frontier and four reversible endpoint indexes. Small games use complete minimax with legal symmetries. On larger boards, candidate-ordered alpha-beta proposes moves, and a separate certificate path covers immediate wins and forks. A bounded proof-number search supplies individually checkable trees on small residual games. See [rules](docs/rules.md), [architecture](docs/architecture.md), [evidence](docs/evidence.md), [status](docs/status.md), and [recovery](docs/runbook.md).
+The board keeps 32 × 32 chunks, a counted frontier and four reversible endpoint indexes. Small games use complete minimax with legal symmetries. On larger boards, candidate-ordered alpha-beta proposes moves, and a separate certificate path covers immediate wins, forks and short forcing chains. A bounded proof-number search supplies individually checkable trees on small residual games. See [rules](docs/rules.md), [architecture](docs/architecture.md), [evidence](docs/evidence.md), [status](docs/status.md), and [recovery](docs/runbook.md).

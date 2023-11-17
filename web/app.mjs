@@ -111,7 +111,11 @@ function describe(result) {
     board.xy(result.move).map(value => value + 1).join(', ');
   if (result.certificate) {
     const count = result.verification.covered;
-    const kind = result.certificate.kind === 'fork' ? 'Fork verified across ' + count + ' replies' : 'Immediate win verified';
+    const kind = {
+      fork: 'Fork verified across ' + count + ' replies',
+      chain: 'Threat chain verified across ' + count + ' replies',
+      immediate: 'Immediate win verified',
+    }[result.certificate.kind];
     return kind + location;
   }
   if (result.status === 'exact') return 'Exact result · ' + result.outcome + location;
@@ -149,7 +153,7 @@ function analyze(apply = false) {
     finish(event.data);
   };
   active.onerror = () => finish({error: 'The analysis worker could not finish.'});
-  active.postMessage({position: board.position(), options: watching && board.area > 16 ? {nodes: 50, time: 180, depth: 2, width: 6} : {nodes: 30000}});
+  active.postMessage({position: board.position(), options: watching && board.area > 16 ? {nodes: 50, time: 180, depth: 2, width: 6} : {nodes: 30000, chains: 2}});
 }
 
 get('setup').addEventListener('submit', event => {

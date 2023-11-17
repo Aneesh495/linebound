@@ -1,17 +1,20 @@
 digraph Linebound {
   graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
-  label="Independent fork coverage";
-  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  label="Independent tactical coverage";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12];
   edge [color="#47667b", fontname="Helvetica", fontsize=10];
-  n0 [label="Replay root independently"];
-  n1 [label="Check both holes"];
-  n2 [label="Enumerate every defense"];
-  n3 [label="Counterwin invalidates witness"];
-  n4 [label="Choose surviving hole"];
-  n5 [label="Replay terminal continuation"];
-  n0 -> n1;
-  n1 -> n2;
-  n2 -> n3 [label="win"];
-  n2 -> n4 [label="nonwin"];
-  n4 -> n5;
+  root [label="Replay root independently"];
+  defense [label="Enumerate every defense"];
+  rejected [label="Reject immediate counterwin"];
+  fork [label="Fork or unblocked forcing hole"];
+  block [label="Defender takes forcing hole"];
+  later [label="Verify child certificate"];
+  terminal [label="Replay terminal continuation"];
+  root -> defense;
+  defense -> rejected [label="counterwin"];
+  defense -> fork [label="surviving hole"];
+  defense -> block [label="forces a child"];
+  fork -> terminal;
+  block -> later;
+  later -> defense [label="another threat"];
 }
