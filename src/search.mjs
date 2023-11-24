@@ -1,8 +1,10 @@
+import {noViableLine} from './draw.mjs';
+import {livePotential} from './evaluation.mjs';
 import {exact} from './exact.mjs';
 import {ThreatGraph} from './threats.mjs';
 
 const MATE = 100000;
-const DEFAULTS = {nodes: 800, time: 700, depth: 3, width: 12, scan: 1800, fork: 24, chains: 0};
+const DEFAULTS = {nodes: 800, time: 700, depth: 3, width: 12, scan: 1800, fork: 24, horizonFork: 3, chains: 0};
 
 function elapsedDeadline(settings) { return performance.now() + settings.time; }
 
@@ -38,7 +40,7 @@ function* activeFrontier(board) {
   for (const id of board.frontier.keys()) if (!recent.has(id)) yield id;
 }
 
-export function rank(board, {scan = 1800, width = 12, graph = null, deadline = Infinity} = {}) {
+export function rank(board, {scan = 1800, width = 12, graph = null, attackOnly = false, deadline = Infinity} = {}) {
   const turn = board.turn;
   const ranked = [];
   const row = Math.floor(board.rules.rows / 2);
@@ -49,7 +51,8 @@ export function rank(board, {scan = 1800, width = 12, graph = null, deadline = I
     if (!board.legal(id)) continue;
     const [y, x] = board.xy(id);
     const own = board.winsAt(id, turn) ? MATE : spansScore(board, id, turn);
-    const other = board.winsAt(id, 3 - turn) ? MATE * 0.85 : spansScore(board, id, 3 - turn);
+    const other = attackOnly ? 0 :
+      board.winsAt(id, 3 - turn) ? MATE * 0.85 : spansScore(board, id, 3 - turn);
     ranked.push({id, score: own * 1.1 + other - (Math.abs(y - row) + Math.abs(x - col)) * 0.0001});
   }
   if (!ranked.length) {
@@ -71,20 +74,10 @@ export function rank(board, {scan = 1800, width = 12, graph = null, deadline = I
 
 function probeImmediate(board, player, ply, budget) {
   const first = [];
-  if (board.done) return {first, complete: true};
-  if (board.rules.k === 1) {
-    let visited = 0;
-    for (let id = 0; id < board.area; id++) {
-      if (visited++ >= budget.scan || performance.now() >= budget.deadline) return {first, complete: false};
-      if (board.legal(id, ply)) first.push(id);
-      if (first.length === budget.limit) return {first, complete: false};
-    }
-    return {first, complete: true};
-  }
   let visited = 0;
-  for (const id of activeFrontier(board)) {
+  for (const id of board.winningCandidates(player)) {
     if (visited++ >= budget.scan || performance.now() >= budget.deadline) return {first, complete: false};
-    if (board.legal(id, ply) && board.winsAt(id, player)) first.push(id);
+    if (!first.includes(id) && board.legal(id, ply) && board.winsAt(id, player)) first.push(id);
     if (first.length === budget.limit) return {first, complete: false};
   }
   return {first, complete: true};
@@ -98,11 +91,13 @@ export function tactics(board, options = {}) {
   let branches = settings.chainNodes ?? 48;
 
   function visit(remaining) {
+    // At most three preexisting runs can be joined by the two placements.
+    if (board.longest[attacker] * 3 + 2 < board.rules.k) return null;
     const immediate = inspect(attacker, board.ply, 1).first[0];
     if (immediate !== undefined) {
       return {version: 1, kind: 'immediate', player: attacker, move: immediate};
     }
-    const ranked = rank(board, {scan: settings.scan, width: settings.fork, deadline});
+    const ranked = rank(board, {scan: settings.scan, width: settings.fork, deadline, attackOnly: true});
     for (const {id} of ranked) {
       if (performance.now() >= deadline) break;
       board.play(id);
@@ -145,6 +140,14 @@ export function search(board, options = {}) {
     const result = exact(board, settings);
     if (result.status === 'exact') return result;
   }
+  const drawDeadline = Math.min(deadline, performance.now() + Math.max(0, settings.time / 4));
+  const proof = settings.drawProof !== false && noViableLine(board, drawDeadline);
+  if (proof) {
+    const move = fallback(board);
+    return {status: 'proved', outcome: 'draw', move, nodes: 0,
+      certificate: {version: 1, kind: 'no-segment', player: board.turn, move}};
+  }
+
   const certificate = settings.fork ? tactics(board, {...settings, deadline}) : null;
   if (certificate) return {status: 'proved', outcome: 'win', move: certificate.move, certificate, nodes: 0};
 
@@ -172,9 +175,16 @@ export function search(board, options = {}) {
     if (board.winner) return -MATE - depth;
     if (!board.empty) return 0;
     if (!depth) {
-      const attacking = board.longest[board.turn];
-      const defending = board.longest[3 - board.turn];
-      return (attacking ** 2 - defending ** 2) / Math.sqrt(board.rules.k);
+      const active = board.turn;
+      if (inspect(active, board.ply).first.length) return MATE - 10;
+      if (settings.horizonFork && settings.fork && board.rules.k >= 5 && board.longest[active] >= board.rules.k - 2 &&
+          tactics(board, {...settings, deadline, fork: Math.min(settings.fork, settings.horizonFork), chains: 0})) {
+        return MATE - 30;
+      }
+      const attacking = livePotential(board, board.turn, deadline);
+      const defending = livePotential(board, 3 - board.turn, deadline);
+      const score = (attacking - defending) / Math.sqrt(board.rules.k);
+      return Math.max(-MATE / 4, Math.min(MATE / 4, score));
     }
     let value = -Infinity;
     for (const {id} of rank(board, {scan: settings.scan, width: settings.width, deadline})) {
