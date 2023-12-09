@@ -1,3 +1,4 @@
+import {verifyCertificate} from '../src/oracle.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {access, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
@@ -130,6 +131,15 @@ async function runBrowser(session, home) {
   await click('bot');
   await until(async () => (await status('turn')) === 'X wins', 'challenge bot placement');
   assert.equal(await status('ply'), '59 / 59');
+  await click('inspect-proof');
+  const proofPacket = JSON.parse(await run('document.getElementById("encoded").value'));
+  assert.equal(proofPacket.position.moves.length, 58);
+  assert.equal(proofPacket.certificate.kind, 'immediate');
+  assert.deepEqual(verifyCertificate(proofPacket.position, proofPacket.certificate), proofPacket.verification);
+  assert.equal(await run('document.getElementById("encoded").readOnly'), true);
+  assert.equal(await run('document.getElementById("import").hidden'), true);
+  await run('document.getElementById("position-dialog").close()');
+  checks.push('proof export binds the pre-move position');
   await click('back');
   await click('back');
   await click('analyze');
@@ -219,7 +229,7 @@ async function runBrowser(session, home) {
   assert.equal(await status('turn'), 'Draw');
   checks.push('mobile touch and self-play completion');
   assert.deepEqual(session.errors, []);
-  return {checks, witness, unresolved, canceled, frames: {...frames, p95}, mobile, stressPosition};
+  return {checks, witness, proofPacket, unresolved, canceled, frames: {...frames, p95}, mobile, stressPosition};
 }
 
 await mkdir(output, {recursive: true});

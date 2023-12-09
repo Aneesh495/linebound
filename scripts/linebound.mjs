@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import {search} from '../src/search.mjs';
 import {mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {Board} from '../src/board.mjs';
@@ -14,6 +16,14 @@ const [command, path, proofPath] = process.argv.slice(2);
 const show = value => console.log(JSON.stringify(value, null, 2));
 try {
   switch (command) {
+    case 'analyze': {
+      if (!path) throw new Error('Provide POSITION=/path/to/position.json');
+      const position = await json(path);
+      const result = search(Board.load(position), {chains: 2, nodes: 30000});
+      const verification = result.certificate ? verifyCertificate(position, result.certificate, {explicit: true}) : null;
+      show({version: 1, position, ...result, verification});
+      break;
+    }
     case 'tree-proof': {
       if (!path) show(treeGate());
       else {
@@ -45,14 +55,17 @@ try {
       if (proofPath) show(verifyCertificate(await json(path), await json(proofPath), {explicit: true}));
       else {
         const example = path ? await json(path) : demo();
-        Board.load(example.before);
-        show(verifyCertificate(example.before, example.certificate, {explicit: true}));
+        if (example.position && example.version !== 1) throw new Error('Unsupported proof packet version');
+        const position = example.position ?? example.before;
+        const checked = verifyCertificate(position, example.certificate, {explicit: true});
+        if (example.verification) assert.deepEqual(example.verification, checked, 'Proof packet verification mismatch');
+        show(checked);
       }
       break;
     }
     case 'acceptance': await accept(path ?? 'evidence/full'); break;
     case 'verify': await verify(path ?? 'evidence/full'); break;
-    default: throw new Error('Choose exact, stress, arena, prove, tree-proof, demo, verify-proof, acceptance, or verify');
+    default: throw new Error('Choose analyze, exact, stress, arena, prove, tree-proof, demo, verify-proof, acceptance, or verify');
   }
 } catch (error) {
   console.error(error.stack);
