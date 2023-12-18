@@ -19,6 +19,9 @@ const tests = [
   {name: 'forcing reply replaced', file: 'chains.json', reason: 'Invalid forcing hole', mutate: chains => {
     chains[0].proof.hole = chains[0].proof.move;
   }},
+  {name: 'false draw with a reachable line', file: 'draws.json', reason: 'Draw still has a viable segment', mutate: draws => {
+    draws[0].position.rules.k--;
+  }},
   {name: 'unresolved promoted to proof', file: 'tactical.jsonl', reason: 'Tactical classification mismatch', mutate: rows => {
     rows.find(row => row.status === 'unknown').status = 'fork';
   }},

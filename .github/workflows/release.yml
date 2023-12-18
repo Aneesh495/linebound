@@ -5,7 +5,7 @@ on:
       tag:
         description: 'Version tag for the prerelease draft'
         required: true
-        default: 'v0.1.0-preview.1'
+        default: 'v0.1.0-preview.2'
 permissions:
   contents: write
 jobs:
@@ -35,7 +35,7 @@ jobs:
         run: |
           cd build/release
           sha256sum -c SHA256SUMS
-          gh release create "$RELEASE_TAG" SOURCE_COMMIT SHA256SUMS linebound-runnable.tar.gz linebound-evidence.tar.gz linebound-demo.png negative-controls.json --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$GITHUB_SHA" --title 'Linebound 0.1.0 preview' --notes-file ../../docs/release-notes.md
+          gh release create "$RELEASE_TAG" SOURCE_COMMIT SHA256SUMS linebound-runnable.tar.gz linebound-evidence.tar.gz linebound-demo.png negative-controls.json --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$GITHUB_SHA" --title "Linebound $RELEASE_TAG" --notes-file ../../docs/release-notes.md
       - name: Retain failed acceptance output
         if: failure()
         uses: actions/upload-artifact@v4

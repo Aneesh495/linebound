@@ -1,9 +1,9 @@
 import {Board} from '../src/board.mjs';
 
 export const PLAN = Object.freeze({
-  version: 3,
+  version: 4,
   tactical: {perCohort: 200, cohorts: ['gap', 'blocked', 'overline', 'fork', 'counterwin', 'last-cell'], seed: 517119},
-  arena: {pairs: 2000, seeds: [61813, 126031, 201937], plies: 12, nodes: 20, width: 4, scan: 144, depth: 2},
+  arena: {pairs: 2000, seeds: [61813, 126031, 201937], plies: 12, nodes: 20, width: 4, scan: 144, depth: 2, fork: 6, horizonFork: 3},
   stress: {seed: 321761, randomGames: 96, randomPlies: 60, sparseMoves: 16000},
 });
 

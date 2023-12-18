@@ -27,6 +27,6 @@ Fields `win`, `opening` and `blocked` default to at-least, free and empty. Block
 ## Evidence labels
 
 - `exact` is a complete minimax outcome or a terminal state. The value is relative to the side to move. A single proposed move need not come with a portable certificate for an exact outcome.
-- `proved` is a win backed by an immediate, fork, chain or tree witness with a separate verifier.
+- `proved` is backed by an independent certificate. Immediate, fork, chain and tree certificates prove a win. A no-segment certificate proves an eventual draw while ordinary legal moves remain available.
 - `disproved` is the bounded tree search's completed refutation of a forced win for the root player. It does not identify draw versus loss.
 - `unknown` includes a heuristic recommendation, an exhausted budget, or a game that reached the arena cap. Scores are ordering estimates and have no probability interpretation.
