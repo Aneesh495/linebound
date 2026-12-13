@@ -18,4 +18,4 @@ Check `SHA256SUMS` against all downloaded assets using `sha256sum -c SHA256SUMS`
 
 ## 5. Resume a failed acceptance job
 
-Read `failure.json` from the versioned staging directory, or download the failed workflow's partial-evidence artifact when available. Correct the cause and use a fresh `EVIDENCE` path. Choose a Chrome executable with `LINEBOUND_CHROME` if discovery fails. Browser runs keep a temporary profile under the output path and clean it when the process exits. Evidence verification accepts a complete directory and returns a nonzero exit code for missing files, changed inputs or failed semantics.
+Read `failure.json` from the versioned staging directory, or download the failed workflow's partial-evidence artifact when available. Correct the cause and use a fresh `EVIDENCE` path. Choose a Chrome executable with `LINEBOUND_CHROME` if discovery fails. Browser runs keep a temporary profile outside the evidence directory and clean it when the process exits. Evidence verification accepts a complete directory and returns a nonzero exit code for missing files, changed inputs or failed semantics.
