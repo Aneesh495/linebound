@@ -64,6 +64,10 @@ export function replay(input) {
 }
 
 export function verifyCertificate(position, cert, {explicit = false} = {}) {
+  return checkCertificate(position, cert, explicit, 3);
+}
+
+function checkCertificate(position, cert, explicit, remaining) {
   const base = replay(position);
   const ply = position.moves.length;
   const player = ply % 2 + 1;
@@ -71,6 +75,29 @@ export function verifyCertificate(position, cert, {explicit = false} = {}) {
     throw new Error('Illegal certificate root');
   }
   if (cert.kind === 'tree') return verifyTree(base, ply, player, cert);
+  if (cert.kind === 'chain') {
+    if (!remaining || base.runs(cert.move, player).length) throw new Error('Invalid threat chain step');
+    base.grid[cert.move] = player;
+    if (!base.legal(cert.hole, ply + 1) || !base.legal(cert.hole, ply + 2) || !base.runs(cert.hole, player).length) {
+      throw new Error('Invalid forcing hole');
+    }
+    let covered = 0;
+    const defender = 3 - player;
+    for (let reply = 0; reply < base.area; reply++) {
+      if (!base.legal(reply, ply + 1)) continue;
+      covered++;
+      if (base.runs(reply, defender).length) throw new Error('Defender wins at ' + reply);
+      if (explicit && reply !== cert.hole) {
+        base.grid[reply] = defender;
+        if (!base.legal(cert.hole, ply + 2) || !base.runs(cert.hole, player).length) {
+          throw new Error('Uncovered chain defense at ' + reply);
+        }
+        base.grid[reply] = 0;
+      }
+    }
+    const child = checkCertificate({...position, moves: [...position.moves, cert.move, cert.hole]}, cert.next, explicit, remaining - 1);
+    return {plies: Math.max(3, child.plies + 2), covered: covered + child.covered};
+  }
   if (cert.kind === 'immediate') {
     const lines = base.runs(cert.move, player);
     if (!lines.length) throw new Error('Claimed placement does not win');

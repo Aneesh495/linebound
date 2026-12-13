@@ -1,9 +1,9 @@
 import {Board} from '../src/board.mjs';
 
 export const PLAN = Object.freeze({
-  version: 2,
+  version: 3,
   tactical: {perCohort: 200, cohorts: ['gap', 'blocked', 'overline', 'fork', 'counterwin', 'last-cell'], seed: 517119},
-  arena: {pairs: 2000, seeds: [49391, 104723, 178021], plies: 12, nodes: 20, width: 4, scan: 144, depth: 2},
+  arena: {pairs: 2000, seeds: [61813, 126031, 201937], plies: 12, nodes: 20, width: 4, scan: 144, depth: 2},
   stress: {seed: 321761, randomGames: 96, randomPlies: 60, sparseMoves: 16000},
 });
 
@@ -27,7 +27,7 @@ export function fixtures() {
       const huge = cohort !== 'last-cell' && index % 50 === 0;
       const rows = huge ? 1000 : cohort !== 'last-cell' && index % 10 === 1 ? 256 : k + 15 + roll(18);
       const cols = huge ? 1000 : cohort !== 'last-cell' && index % 10 === 1 ? 256 : k + 19 + roll(20);
-      const rules = {rows, cols, k, win: index % 2 ? 'at-least' : 'exact', opening: 'free', blocked: []};
+      const rules = {rows, cols, k, win: Math.floor(index / 4) % 2 ? 'at-least' : 'exact', opening: 'free', blocked: []};
       const [dr, dc] = [[0, 1], [1, 0], [1, 1], [1, -1]][index % 4];
       const row = 3 + (dr ? roll(rows - k - 8) : roll(Math.floor(rows / 2) - 4));
       const col = dc === -1 ? k + 3 + roll(cols - k - 8) : 3 + roll(cols - (dc ? k : 2) - 8);

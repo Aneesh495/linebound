@@ -11,7 +11,7 @@ The preview runs locally from Node.js 22 or newer. The release asset `linebound-
 | Paired arena workload and failure semantics | Passed | [Arena](../scripts/arena.mjs), `arena.jsonl`, `score.json`, `controls.json` |
 | Max-size sparse browser, touch and cancellation | Passed | [Chrome harness](../scripts/browser.mjs), browser records and captures |
 | Integrated exact target-30 game and adjacent unresolved replay | Passed | [Demo](../scripts/tactical-gate.mjs), `demo.json` |
-| Semantic verifier mutation controls | Passed when release assets stage | [Mutation runner](../scripts/negative.mjs), `negative-controls.json` |
-| General deep large-board witness coverage | Unverified | Forced-win certificates cover immediate placements, forks, and bounded residual proof trees. General multi-threat composition on large residual boards is open. |
+| Semantic verifier mutation controls | Passed | [Mutation runner](../scripts/negative.mjs), `negative-controls.json` |
+| General deep large-board witness coverage | Unverified | Forced-win certificates cover immediate placements, forks, short composed threat chains, and bounded residual proof trees. General deep composition on large residual boards is open. |
 | Empirical superiority over both baselines | Unverified | Interpret the arena counts alongside the cap and baseline. |
 | Stable release scope | Unverified | This version is a prerelease and the full requested implementation scope remains open. |

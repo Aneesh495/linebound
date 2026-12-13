@@ -2,7 +2,7 @@ import {exact} from './exact.mjs';
 import {ThreatGraph} from './threats.mjs';
 
 const MATE = 100000;
-const DEFAULTS = {nodes: 800, time: 700, depth: 3, width: 12, scan: 1800, fork: 24};
+const DEFAULTS = {nodes: 800, time: 700, depth: 3, width: 12, scan: 1800, fork: 24, chains: 0};
 
 function elapsedDeadline(settings) { return performance.now() + settings.time; }
 
@@ -20,13 +20,31 @@ function spansScore(board, id, player) {
   return Math.min(total, MATE / 3);
 }
 
+function* activeFrontier(board) {
+  const recent = new Set();
+  for (const {id} of board.history.slice(-8).reverse()) {
+    const [row, col] = board.xy(id);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dy && !dx) continue;
+        const next = board.id(row + dy, col + dx);
+        if (!recent.has(next) && board.frontier.has(next)) {
+          recent.add(next);
+          yield next;
+        }
+      }
+    }
+  }
+  for (const id of board.frontier.keys()) if (!recent.has(id)) yield id;
+}
+
 export function rank(board, {scan = 1800, width = 12, graph = null, deadline = Infinity} = {}) {
   const turn = board.turn;
   const ranked = [];
   const row = Math.floor(board.rules.rows / 2);
   const col = Math.floor(board.rules.cols / 2);
   let visited = 0;
-  for (const id of board.frontier.keys()) {
+  for (const id of activeFrontier(board)) {
     if (visited++ >= scan || performance.now() >= deadline) break;
     if (!board.legal(id)) continue;
     const [y, x] = board.xy(id);
@@ -64,7 +82,7 @@ function probeImmediate(board, player, ply, budget) {
     return {first, complete: true};
   }
   let visited = 0;
-  for (const id of board.frontier.keys()) {
+  for (const id of activeFrontier(board)) {
     if (visited++ >= budget.scan || performance.now() >= budget.deadline) return {first, complete: false};
     if (board.legal(id, ply) && board.winsAt(id, player)) first.push(id);
     if (first.length === budget.limit) return {first, complete: false};
@@ -77,29 +95,46 @@ export function tactics(board, options = {}) {
   const deadline = settings.deadline ?? elapsedDeadline(settings);
   const attacker = board.turn;
   const inspect = (player, ply, limit) => probeImmediate(board, player, ply, {...settings, deadline, limit});
-  const immediate = inspect(attacker, board.ply, 1).first[0];
-  if (immediate !== undefined) {
-    return {version: 1, kind: 'immediate', player: attacker, move: immediate};
+  let branches = settings.chainNodes ?? 48;
+
+  function visit(remaining) {
+    const immediate = inspect(attacker, board.ply, 1).first[0];
+    if (immediate !== undefined) {
+      return {version: 1, kind: 'immediate', player: attacker, move: immediate};
+    }
+    const ranked = rank(board, {scan: settings.scan, width: settings.fork, deadline});
+    for (const {id} of ranked) {
+      if (performance.now() >= deadline) break;
+      board.play(id);
+      try {
+        if (board.winner) return {version: 1, kind: 'immediate', player: attacker, move: id};
+        if (!board.empty) continue;
+        const holes = inspect(attacker, board.ply + 1, 2).first;
+        if (!holes.length || holes.length === 1 && (!remaining || branches <= 0 || !board.legal(holes[0]))) continue;
+        const defense = inspect(board.turn, board.ply, 1);
+        if (!defense.complete || defense.first.length) continue;
+        if (holes.length === 2) return {version: 1, kind: 'fork', player: attacker, move: id, holes};
+
+        // All replies away from the hole concede an immediate win there.
+        // Only the reply on the hole needs another proof.
+        const [hole] = holes;
+        branches--;
+        board.play(hole);
+        let next;
+        try {
+          if (!board.done) next = visit(remaining - 1);
+        } finally {
+          board.undo();
+        }
+        if (next) return {version: 1, kind: 'chain', player: attacker, move: id, hole, next};
+      } finally {
+        board.undo();
+      }
+    }
+    return null;
   }
 
-  // A fork is an OR placement followed by an AND over the defender's legal moves.
-  // Two distinct continuations cover ordinary replies. A counterwin refutes this proof.
-  const ranked = rank(board, {scan: settings.scan, width: settings.fork, deadline});
-  for (const {id} of ranked) {
-    if (performance.now() >= deadline) break;
-    board.play(id);
-    try {
-      if (board.winner) return {version: 1, kind: 'immediate', player: attacker, move: id};
-      if (!board.empty) continue;
-      const holes = inspect(attacker, board.ply + 1, 2).first;
-      if (holes.length < 2) continue;
-      const defense = inspect(board.turn, board.ply, 1);
-      if (defense.complete && !defense.first.length) {
-        return {version: 1, kind: 'fork', player: attacker, move: id, holes};
-      }
-    } finally { board.undo(); }
-  }
-  return null;
+  return visit(Math.max(0, Math.min(3, settings.chains)));
 }
 
 export function search(board, options = {}) {

@@ -16,6 +16,9 @@ const tests = [
   {name: 'false defense total', file: 'tactical.jsonl', reason: 'Defense coverage mismatch', mutate: rows => {
     rows.find(row => row.status === 'fork').checked.covered++;
   }},
+  {name: 'forcing reply replaced', file: 'chains.json', reason: 'Invalid forcing hole', mutate: chains => {
+    chains[0].proof.hole = chains[0].proof.move;
+  }},
   {name: 'unresolved promoted to proof', file: 'tactical.jsonl', reason: 'Tactical classification mismatch', mutate: rows => {
     rows.find(row => row.status === 'unknown').status = 'fork';
   }},
