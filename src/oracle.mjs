@@ -70,6 +70,7 @@ export function verifyCertificate(position, cert, {explicit = false} = {}) {
   if (cert?.version !== 1 || cert.player !== player || base.winner || !base.legal(cert.move, ply)) {
     throw new Error('Illegal certificate root');
   }
+  if (cert.kind === 'tree') return verifyTree(base, ply, player, cert);
   if (cert.kind === 'immediate') {
     const lines = base.runs(cert.move, player);
     if (!lines.length) throw new Error('Claimed placement does not win');
@@ -102,4 +103,42 @@ export function verifyCertificate(position, cert, {explicit = false} = {}) {
   }
   if (!covered) throw new Error('Fork placement ends with no defense');
   return {plies: 3, covered};
+}
+
+function verifyTree(base, ply, attacker, cert) {
+  if (base.empty > 14 || cert.move !== cert.tree?.move) throw new Error('Invalid proof tree root');
+  const squares = [];
+  for (let id = 0; id < base.area; id++) if (!base.grid[id]) squares.push(id);
+  let nodes = 0;
+  let covered = 0;
+  let plies = 0;
+  function inspect(node, turn, winner) {
+    if (++nodes > 30000 || typeof node !== 'object' || !node) throw new Error('Invalid proof tree node');
+    if (winner || turn - ply >= squares.length) {
+      if (winner !== attacker || node.end !== true || Object.keys(node).length !== 1) {
+        throw new Error('Proof tree contains a nonwinning leaf');
+      }
+      plies = Math.max(plies, turn - ply);
+      return;
+    }
+    const side = turn % 2 + 1;
+    const moves = squares.filter(square => base.legal(square, turn));
+    function step(move, next) {
+      if (!moves.includes(move)) throw new Error('Illegal proof tree placement');
+      base.grid[move] = side;
+      try { inspect(next, turn + 1, base.runs(move, side).length ? side : 0); }
+      finally { base.grid[move] = 0; }
+    }
+    if (side === attacker) step(node.move, node.next);
+    else {
+      if (!Array.isArray(node.replies) || node.replies.length !== moves.length ||
+          moves.some((move, index) => move !== node.replies[index]?.move)) {
+        throw new Error('Incomplete proof tree defense');
+      }
+      covered += moves.length;
+      for (const {move, next} of node.replies) step(move, next);
+    }
+  }
+  inspect(cert.tree, ply, 0);
+  return {plies, covered, nodes};
 }

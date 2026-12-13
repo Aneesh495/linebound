@@ -8,10 +8,11 @@ import {replay, verifyCertificate} from '../src/oracle.mjs';
 import {verifyArena, arena, arenaRollup, failurePaths} from './arena.mjs';
 import {exactGate} from './exact-gate.mjs';
 import {fixtures, PLAN} from './profiles.mjs';
+import {treeGate} from './tree-gate.mjs';
 import {stress} from './stress.mjs';
 import {demo, tacticalGate} from './tactical-gate.mjs';
 
-const files = ['meta.json', 'exact.json', 'stress.json', 'tactical.jsonl', 'arena.jsonl', 'score.json',
+const files = ['meta.json', 'exact.json', 'stress.json', 'tactical.jsonl', 'tree.json', 'arena.jsonl', 'score.json',
   'controls.json', 'demo.json', 'browser/browser.json', 'browser/challenge.png',
   'browser/unresolved.png', 'browser/stress.png', 'browser/mobile.png'];
 
@@ -69,6 +70,7 @@ export async function accept(out) {
     await run('exact', exactGate);
     await run('stress', stress);
     await run('tactical', tacticalGate, true);
+    await run('tree', treeGate);
     const games = await run('arena', arena, true);
     await run('score', () => arenaRollup(games));
     await run('controls', failurePaths);
@@ -141,6 +143,9 @@ export async function verify(out) {
     }
   }
 
+  const tree = await json(join(directory, 'tree.json'));
+  assert.deepEqual(verifyCertificate(tree.position, tree.result.certificate), tree.checked);
+  assert.deepEqual(tree, treeGate(), 'Proof-number search replay mismatch');
   const games = await jsonl(join(directory, 'arena.jsonl'));
   verifyArena(games);
   assert.deepEqual(await json(join(directory, 'score.json')), arenaRollup(games), 'Arena rollup mismatch');

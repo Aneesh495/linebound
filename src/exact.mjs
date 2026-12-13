@@ -1,4 +1,5 @@
 import {Board} from './board.mjs';
+import {canonical, checkedSymmetries} from './symmetry.mjs';
 
 const MAX_EMPTY = 16;
 
@@ -7,6 +8,8 @@ export function exact(board, {nodes = 300000, time = 3000} = {}) {
   if (board.done) return {status: 'exact', outcome: board.winner ? 'loss' : 'draw', value: board.winner ? -1 : 0, move: null, nodes: 0};
   if (board.empty > MAX_EMPTY) return {status: 'unknown', reason: 'exact empty-cell limit', nodes: 0};
   const memo = new Map();
+  const equivalent = new Map();
+  const transforms = checkedSymmetries(board.rules);
   const expired = Symbol('budget');
   const deadline = performance.now() + time;
   let visited = 0;
@@ -17,6 +20,8 @@ export function exact(board, {nodes = 300000, time = 3000} = {}) {
     const signature = board.identity();
     const previous = memo.get(key);
     if (previous?.signature === signature) return previous.value;
+    const shape = canonical(board, transforms);
+    if (shape !== null && equivalent.has(shape)) return equivalent.get(shape);
     if (visited >= nodes || performance.now() >= deadline) throw expired;
     visited++;
     let value = -1;
@@ -29,6 +34,7 @@ export function exact(board, {nodes = 300000, time = 3000} = {}) {
       if (value === 1) break;
     }
     memo.set(key, {signature, value});
+    if (shape !== null) equivalent.set(shape, value);
     return value;
   };
   function root() {
