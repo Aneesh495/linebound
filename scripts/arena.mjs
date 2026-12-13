@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import {Board} from '../src/board.mjs';
+import {AXES} from '../src/rules.mjs';
+import {search, rank} from '../src/search.mjs';
+import {replay, verifyCertificate} from '../src/oracle.mjs';
+import {PLAN, arenaStart} from './profiles.mjs';
+
+function classic(board) {
+  const candidates = [...board.frontier.keys()].filter(id => board.legal(id));
+  if (!candidates.length) {
+    const center = board.id(Math.floor(board.rules.rows / 2), Math.floor(board.rules.cols / 2));
+    return board.legal(center) ? center : board.legalMoves().next().value;
+  }
+  const player = board.turn;
+  let best = -Infinity;
+  let selected;
+  for (const id of candidates) {
+    let score = 0;
+    const [row, col] = board.xy(id);
+    for (const [dr, dc] of AXES) {
+      for (const side of [player, 3 - player]) {
+        let length = 1;
+        for (const direction of [-1, 1]) {
+          let offset = direction;
+          while (board.get(board.id(row + dr * offset, col + dc * offset)) === side) {
+            length++;
+            offset += direction;
+          }
+        }
+        const wins = board.rules.win === 'exact' ? length === board.rules.k : length >= board.rules.k;
+        score += (wins ? 100000 : Math.min(length, board.rules.k) ** 2) * (side === player ? 1.05 : 1);
+      }
+    }
+    if (score > best || score === best && id < selected) {
+      best = score;
+      selected = id;
+    }
+  }
+  return selected;
+}
+
+export function arenaChoice(board, actor) {
+  const {nodes, width, scan, depth} = PLAN.arena;
+  if (actor === 'classic') return {move: classic(board), nodes: 0, status: 'heuristic'};
+  if (actor === 'greedy') return {move: rank(board, {width: 1, scan})[0]?.id, nodes: 0, status: 'heuristic'};
+  return search(board, {nodes, width, scan, depth, fork: 6, time: 2500, allowExact: false});
+}
+
+export function arena(startPair = 0, stopPair = PLAN.arena.pairs) {
+  const games = [];
+  for (let pair = startPair; pair < stopPair; pair++) {
+    const position = arenaStart(pair);
+    const baseline = pair % 2 ? 'classic' : 'greedy';
+    for (const engineSide of [1, 2]) {
+      const board = Board.load(position);
+      const trace = [];
+      for (let ply = 0; ply < PLAN.arena.plies && !board.done; ply++) {
+        const actor = board.turn === engineSide ? 'linebound' : baseline;
+        const before = performance.now();
+        const result = arenaChoice(board, actor);
+        const millis = performance.now() - before;
+        if (result.certificate) verifyCertificate(board.position(), result.certificate);
+        trace.push({actor, id: result.move, nodes: result.nodes, millis,
+          timedOut: Boolean(result.timedOut), status: result.status, proof: result.certificate ?? null});
+        board.play(result.move);
+      }
+      const terminal = replay(board.position());
+      assert.equal(terminal.winner, board.winner);
+      games.push({pair, engineSide, baseline, k: board.rules.k, win: board.rules.win, trace,
+        outcome: terminal.winner ? terminal.winner === engineSide ? 'win' : 'loss' : terminal.empty ? 'unknown' : 'draw'});
+    }
+  }
+  return games;
+}
+
+export function arenaRollup(games) {
+  const total = {games: games.length, plies: 0, timeouts: 0, totals: {win: 0, loss: 0, draw: 0, unknown: 0}, strata: {}};
+  for (const game of games) {
+    const label = game.baseline + '/' + game.k + '/' + game.win;
+    const bucket = total.strata[label] ??= {win: 0, loss: 0, draw: 0, unknown: 0};
+    bucket[game.outcome]++;
+    total.totals[game.outcome]++;
+    for (const move of game.trace) {
+      total.plies++;
+      total.timeouts += Number(move.timedOut);
+    }
+  }
+  return total;
+}
+
+export function failurePaths() {
+  const position = {version: 1, rules: {rows: 1000, cols: 1000, k: 30}, moves: [0]};
+  const board = Board.load(position);
+  const timeout = search(board, {time: 0, nodes: 0});
+  assert.equal(timeout.status, 'unknown');
+  assert.equal(timeout.timedOut, true);
+  assert.ok(board.legal(timeout.move));
+  const imports = [
+    {error: /position/, input: {...position, version: 2}},
+    {error: /at ply/, input: {...position, moves: [0, 0]}},
+    {error: /at ply/, input: {...position, moves: [1000000]}},
+    {error: /blocked/, input: {...position, rules: {...position.rules, blocked: [0, 0]}}},
+  ];
+  for (const {input, error} of imports) assert.throws(() => Board.load(input), error);
+  return {timeout: {status: timeout.status, timedOut: timeout.timedOut, move: timeout.move}, invalidImports: imports.length};
+}
