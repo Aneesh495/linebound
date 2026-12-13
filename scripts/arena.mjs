@@ -50,7 +50,7 @@ export function arena(startPair = 0, stopPair = PLAN.arena.pairs) {
   const games = [];
   for (let pair = startPair; pair < stopPair; pair++) {
     const position = arenaStart(pair);
-    const baseline = pair % 2 ? 'classic' : 'greedy';
+    const baseline = Math.floor(pair / 4) % 2 ? 'classic' : 'greedy';
     for (const engineSide of [1, 2]) {
       const board = Board.load(position);
       const trace = [];
@@ -97,8 +97,8 @@ export function failurePaths() {
   assert.ok(board.legal(timeout.move));
   const imports = [
     {error: /position/, input: {...position, version: 2}},
-    {error: /at ply/, input: {...position, moves: [0, 0]}},
-    {error: /at ply/, input: {...position, moves: [1000000]}},
+    {error: /on ply/, input: {...position, moves: [0, 0]}},
+    {error: /on ply/, input: {...position, moves: [1000000]}},
     {error: /blocked/, input: {...position, rules: {...position.rules, blocked: [0, 0]}}},
   ];
   for (const {input, error} of imports) assert.throws(() => Board.load(input), error);

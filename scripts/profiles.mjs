@@ -93,10 +93,10 @@ export function fixtures() {
 export function arenaStart(pair) {
   const seed = PLAN.arena.seeds[pair % PLAN.arena.seeds.length] + pair * 4073;
   const roll = seeded(seed);
-  const k = [10, 20, 30][Math.floor(pair / 3) % 3];
+  const k = [10, 20, 30][Math.floor(pair / 16) % 3];
   const rows = 32 + roll(33);
   const cols = 35 + roll(35);
-  const rules = {rows, cols, k, win: pair % 2 ? 'exact' : 'at-least', opening: 'free', blocked: []};
+  const rules = {rows, cols, k, win: Math.floor(pair / 8) % 2 ? 'exact' : 'at-least', opening: 'free', blocked: []};
   if (pair % 5 === 0) {
     for (let i = 0; i < 4; i++) {
       const id = roll(rows * cols);

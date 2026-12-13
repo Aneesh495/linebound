@@ -140,9 +140,16 @@ function analyze(apply = false) {
     if (watching && !board.done) whenNext = setTimeout(() => analyze(true), 250);
     sync();
   }
-  active.onmessage = event => finish(event.data);
+  active.onmessage = event => {
+    if (worker !== active) return;
+    if (event.data.phase === 'started') {
+      get('analysis').textContent = 'Analyzing position…';
+      return;
+    }
+    finish(event.data);
+  };
   active.onerror = () => finish({error: 'The analysis worker could not finish.'});
-  active.postMessage({position: board.position(), options: watching ? {nodes: 50, time: 180, depth: 2, width: 6} : {}});
+  active.postMessage({position: board.position(), options: watching && board.area > 16 ? {nodes: 50, time: 180, depth: 2, width: 6} : {nodes: 30000}});
 }
 
 get('setup').addEventListener('submit', event => {
