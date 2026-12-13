@@ -1,4 +1,4 @@
-.PHONY: bootstrap doctor build test serve exact prove stress arena tree-proof verify-proof demo bench acceptance verify negative browser docs release
+.PHONY: bootstrap doctor build test serve exact prove stress arena analyze tree-proof verify-proof demo bench acceptance verify negative browser docs release
 
 NODE ?= node
 EVIDENCE ?= evidence/full
@@ -23,7 +23,7 @@ serve:
 exact prove stress arena:
 	$(NODE) scripts/linebound.mjs $@
 
-tree-proof:
+analyze tree-proof:
 	$(NODE) scripts/linebound.mjs $@ $(if $(POSITION),"$(POSITION)")
 
 verify-proof:

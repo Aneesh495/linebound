@@ -9,6 +9,7 @@ const MAX_TEXT = 8_500_000;
 let board;
 let moves = [];
 let worker;
+let proofPacket;
 let watching = false;
 let whenNext;
 let errorTimer;
@@ -48,10 +49,12 @@ function sync() {
   get('watch').setAttribute('aria-pressed', String(watching));
   get('watch').disabled = board.done && !watching;
   get('cancel').disabled = !worker && !watching;
+  get('inspect-proof').hidden = !proofPacket;
   view.redraw();
 }
 
 function resetAnalysis() {
+  proofPacket = null;
   get('analysis').textContent = 'Ready to analyze';
   view.witness = null;
 }
@@ -110,6 +113,7 @@ function describe(result) {
   const location = result.move === null || result.move === undefined ? '' : ' at ' +
     board.xy(result.move).map(value => value + 1).join(', ');
   if (result.certificate) {
+    if (result.outcome === 'draw') return 'Draw verified · No viable winning segment';
     const count = result.verification.covered;
     const kind = {
       fork: 'Fork verified across ' + count + ' replies',
@@ -126,6 +130,8 @@ function analyze(apply = false) {
   if (worker || board.done) return;
   const active = new Worker(new URL('./worker.mjs', import.meta.url), {type: 'module'});
   worker = active;
+  const position = board.position();
+  resetAnalysis();
   get('analysis').textContent = 'Searching…';
   sync();
   function finish(message) {
@@ -139,7 +145,10 @@ function analyze(apply = false) {
     }
     const {result} = message;
     get('analysis').textContent = describe(result);
-    view.witness = result.move;
+    view.witness = result.outcome === 'draw' ? null : result.move;
+    if (result.certificate) {
+      proofPacket = {version: 1, position, certificate: result.certificate, verification: result.verification};
+    }
     if (apply && result.move !== null && result.move !== undefined) place(result.move, true);
     if (watching && !board.done) whenNext = setTimeout(() => analyze(true), 250);
     sync();
@@ -153,7 +162,7 @@ function analyze(apply = false) {
     finish(event.data);
   };
   active.onerror = () => finish({error: 'The analysis worker could not finish.'});
-  active.postMessage({position: board.position(), options: watching && board.area > 16 ? {nodes: 50, time: 180, depth: 2, width: 6} : {nodes: 30000, chains: 2}});
+  active.postMessage({position, options: watching && board.area > 16 ? {nodes: 50, time: 180, depth: 2, width: 6} : {nodes: 30000, chains: 2}});
 }
 
 get('setup').addEventListener('submit', event => {
@@ -196,11 +205,18 @@ get('cancel').onclick = () => stop(true);
 get('in').onclick = () => view.zoom(1.25);
 get('out').onclick = () => view.zoom(.8);
 get('fit').onclick = () => view.center();
-get('exchange').onclick = () => {
-  get('encoded').value = JSON.stringify(board.position(), null, 2);
+function showJSON(value, proof) {
+  get('dialog-title').textContent = proof ? 'Verified proof' : 'Position encoder';
+  get('encoded-label').textContent = proof ? 'Position, certificate, and verification result' :
+    'Versioned JSON for the selected replay position';
+  get('encoded').readOnly = proof;
+  get('encoded').value = JSON.stringify(value, null, 2);
+  get('import').hidden = proof;
   get('position-status').textContent = '';
   get('position-dialog').showModal();
-};
+}
+get('exchange').onclick = () => showJSON(board.position(), false);
+get('inspect-proof').onclick = () => { if (proofPacket) showJSON(proofPacket, true); };
 get('import').onclick = () => {
   try {
     if (get('encoded').value.length > MAX_TEXT) throw new Error('Position text exceeds the import limit.');

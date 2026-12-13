@@ -63,6 +63,7 @@
         <h2>Analysis</h2>
         <p id="analysis" role="status">Ready to analyze</p>
         <div class="actions split"><button class="primary" id="analyze">Analyze</button><button id="cancel" disabled>Cancel</button></div>
+        <button id="inspect-proof" hidden>Inspect proof</button>
         <div class="actions split"><button id="bot">Bot move</button><button id="watch" aria-pressed="false">Watch bots</button></div>
       </section>
       <section class="panel overview">
@@ -73,8 +74,8 @@
   </main>
   <p id="error" role="alert" hidden></p>
   <dialog id="position-dialog">
-    <form method="dialog" class="dialog-head"><h2>Position encoder</h2><button aria-label="Close">×</button></form>
-    <label for="encoded">Versioned JSON for the selected replay position</label>
+    <form method="dialog" class="dialog-head"><h2 id="dialog-title">Position encoder</h2><button aria-label="Close">×</button></form>
+    <label id="encoded-label" for="encoded">Versioned JSON for the selected replay position</label>
     <textarea id="encoded" spellcheck="false"></textarea>
     <div class="actions"><button class="primary" id="import">Load position</button><button id="copy">Copy JSON</button></div>
     <p id="position-status" role="status"></p>
