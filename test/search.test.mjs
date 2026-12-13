@@ -72,3 +72,15 @@ test('proof-number search emits a five-ply witness with complete defenses', asyn
   const {treeGate} = await import('../scripts/tree-gate.mjs');
   assert.equal(treeGate().checked.plies, 5);
 });
+
+test('a one-ply budget still blocks a visible remote immediate win', () => {
+  const rules = {rows: 100, cols: 100, k: 10, win: 'exact'};
+  const moves = [];
+  for (let i = 0; i < 10; i++) {
+    if (i !== 4) moves.push(200 + i * 3, 9040 + i);
+  }
+  const board = make(rules, moves);
+  const result = search(board, {width: 1, nodes: 1, depth: 1});
+  assert.equal(result.move, 9044);
+  assert.equal(result.status, 'unknown');
+});

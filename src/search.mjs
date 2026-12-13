@@ -23,7 +23,8 @@ function spansScore(board, id, player) {
 export function rank(board, {scan = 1800, width = 12, graph = null, deadline = Infinity} = {}) {
   const turn = board.turn;
   const ranked = [];
-  const [row, col] = board.xy(Math.floor(board.area / 2));
+  const row = Math.floor(board.rules.rows / 2);
+  const col = Math.floor(board.rules.cols / 2);
   let visited = 0;
   for (const id of board.frontier.keys()) {
     if (visited++ >= scan || performance.now() >= deadline) break;
@@ -39,7 +40,7 @@ export function rank(board, {scan = 1800, width = 12, graph = null, deadline = I
   }
   ranked.sort((a, b) => b.score - a.score || a.id - b.id);
   const short = ranked.slice(0, width);
-  if (graph) {
+  if (graph && board.rules.k <= Math.max(board.rules.rows, board.rules.cols)) {
     for (const candidate of short) {
       if (performance.now() >= deadline) break;
       const [x, o] = graph.inspect(candidate.id);
@@ -112,14 +113,19 @@ export function search(board, options = {}) {
   const certificate = settings.fork ? tactics(board, {...settings, deadline}) : null;
   if (certificate) return {status: 'proved', outcome: 'win', move: certificate.move, certificate, nodes: 0};
 
+  const inspect = (player, ply) => probeImmediate(board, player, ply, {...settings, deadline, limit: 1});
+  const own = inspect(board.turn, board.ply).first[0];
+  if (own !== undefined) {
+    const witness = {version: 1, kind: 'immediate', player: board.turn, move: own};
+    return {status: 'proved', outcome: 'win', move: own, certificate: witness, nodes: 0};
+  }
+  const opponent = inspect(3 - board.turn, board.ply + 1).first[0];
+  if (opponent !== undefined && board.legal(opponent)) {
+    return {status: 'unknown', move: opponent, score: null, depth: 0, nodes: 0, timedOut: false,
+      reason: 'block an immediate threat'};
+  }
   const graph = new ThreatGraph(board);
   const candidates = rank(board, {scan: settings.scan, width: settings.width, graph, deadline});
-  const opponent = probeImmediate(board, 3 - board.turn, board.ply + 1, {...settings, deadline, limit: 1}).first[0];
-  if (opponent !== undefined && board.legal(opponent)) {
-    const index = candidates.findIndex(item => item.id === opponent);
-    if (index !== -1) candidates.splice(index, 1);
-    candidates.unshift({id: opponent, score: MATE * 0.85});
-  }
   let best = candidates[0]?.id ?? fallback(board);
   let score = null;
   let completed = 0;
