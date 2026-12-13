@@ -1,0 +1,20 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Bounded proof-number search";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Unknown root"];
+  n1 [label="Min proof at OR / min disproof at AND"];
+  n2 [label="Expand full legal replies"];
+  n3 [label="Update counts"];
+  n4 [label="Proof zero"];
+  n5 [label="Disproof zero"];
+  n6 [label="Budget reached"];
+  n0 -> n1;
+  n1 -> n2;
+  n2 -> n3;
+  n3 -> n1 [label="unresolved"];
+  n3 -> n4;
+  n3 -> n5;
+  n1 -> n6;
+}

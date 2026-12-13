@@ -1,0 +1,17 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Reversible interval update";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Legal empty square"];
+  n1 [label="Read neighboring endpoints"];
+  n2 [label="Join maximal runs"];
+  n3 [label="Store old keys"];
+  n4 [label="Test winning lengths"];
+  n5 [label="Undo patches"];
+  n0 -> n1;
+  n1 -> n2;
+  n2 -> n3;
+  n2 -> n4;
+  n3 -> n5 [label="reverse"];
+}

@@ -1,0 +1,18 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Import and local recovery";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Incoming position or save"];
+  n1 [label="Check version and replay"];
+  n2 [label="Commit to live session"];
+  n3 [label="Persist a single record"];
+  n4 [label="Report failed import"];
+  n5 [label="Recover bad save to classic"];
+  n0 -> n1;
+  n1 -> n2 [label="valid"];
+  n2 -> n3;
+  n1 -> n4 [label="bad import"];
+  n1 -> n5 [label="bad save"];
+  n5 -> n3;
+}

@@ -1,0 +1,19 @@
+digraph Linebound {
+  graph [bgcolor="#ffffff", rankdir=TB, labelloc=t, fontname="Helvetica", fontsize=18, pad=.22, nodesep=.32];
+  label="Source-bound release";
+  node [shape=box, style="rounded,filled", fillcolor="#eff5f9", color="#47718a", fontname="Helvetica", fontsize=12, margin=".12,.08"];
+  edge [color="#47667b", fontname="Helvetica", fontsize=10];
+  n0 [label="Verified main SHA"];
+  n1 [label="Hosted checkout"];
+  n2 [label="Generate acceptance"];
+  n3 [label="Verify and mutate bundles"];
+  n4 [label="Stage checksummed assets"];
+  n5 [label="Publish prerelease"];
+  n6 [label="Download and run"];
+  n0 -> n1;
+  n1 -> n2;
+  n2 -> n3;
+  n3 -> n4;
+  n4 -> n5;
+  n5 -> n6;
+}
