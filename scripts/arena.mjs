@@ -104,3 +104,46 @@ export function failurePaths() {
   for (const {input, error} of imports) assert.throws(() => Board.load(input), error);
   return {timeout: {status: timeout.status, timedOut: timeout.timedOut, move: timeout.move}, invalidImports: imports.length};
 }
+
+export function verifyArena(games) {
+  const {pairs, plies, nodes} = PLAN.arena;
+  assert.equal(games.length, pairs * 2, 'Arena denominator mismatch');
+  for (const [index, game] of games.entries()) {
+    const pair = Math.floor(index / 2);
+    const engineSide = index % 2 + 1;
+    const baseline = Math.floor(pair / 4) % 2 ? 'classic' : 'greedy';
+    const position = arenaStart(pair);
+    assert.deepEqual([game.pair, game.engineSide, game.baseline, game.k, game.win],
+      [pair, engineSide, baseline, position.rules.k, position.rules.win], 'Arena input mismatch');
+    const trace = game.trace;
+    assert.ok(Array.isArray(trace) && trace.length > 0 && trace.length <= plies, 'Arena trace length mismatch');
+    const moves = [...position.moves];
+    const sample = pair % 97 === 0 ? Board.load(position) : null;
+    for (const step of trace) {
+      const side = moves.length % 2 + 1;
+      const actor = side === game.engineSide ? 'linebound' : baseline;
+      assert.equal(step.actor, actor, 'Arena turn mismatch');
+      assert.ok(Number.isFinite(step.millis) && step.millis >= 0, 'Invalid move timing');
+      assert.ok(Number.isInteger(step.nodes) && step.nodes >= 0 && step.nodes <= nodes, 'Invalid node count');
+      assert.equal(typeof step.timedOut, 'boolean');
+      assert.ok((actor === 'linebound' ? ['proved', 'unknown'] : ['heuristic']).includes(step.status), 'Invalid move status');
+      assert.equal(Boolean(step.proof), step.status === 'proved', 'Arena proof status mismatch');
+      if (step.proof) {
+        assert.equal(step.id, step.proof.move, 'Arena proof move mismatch');
+        verifyCertificate({...position, moves}, step.proof, {explicit: true});
+      }
+      if (sample) {
+        if (!step.timedOut) {
+          const expected = arenaChoice(sample, actor);
+          assert.deepEqual([step.id, step.nodes, step.status], [expected.move, expected.nodes, expected.status], 'Arena policy replay mismatch');
+        }
+        sample.play(step.id);
+      }
+      moves.push(step.id);
+    }
+    const {winner, empty} = replay({...position, moves});
+    assert.ok(winner || !empty || trace.length === plies, 'Arena ended before terminal or ply limit');
+    const outcome = winner ? winner === engineSide ? 'win' : 'loss' : empty ? 'unknown' : 'draw';
+    assert.equal(game.outcome, outcome, 'Arena outcome mismatch');
+  }
+}
