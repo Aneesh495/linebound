@@ -40,10 +40,10 @@ function classic(board) {
 }
 
 export function arenaChoice(board, actor) {
-  const {nodes, width, scan, depth} = PLAN.arena;
+  const {nodes, width, scan, depth, fork, horizonFork} = PLAN.arena;
   if (actor === 'classic') return {move: classic(board), nodes: 0, status: 'heuristic'};
   if (actor === 'greedy') return {move: rank(board, {width: 1, scan})[0]?.id, nodes: 0, status: 'heuristic'};
-  return search(board, {nodes, width, scan, depth, fork: 6, time: 2500, allowExact: false});
+  return search(board, {nodes, width, scan, depth, fork, horizonFork, time: 2500, allowExact: false, drawProof: false});
 }
 
 export function arena(startPair = 0, stopPair = PLAN.arena.pairs) {
