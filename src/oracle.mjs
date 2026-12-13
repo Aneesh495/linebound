@@ -74,6 +74,10 @@ function checkCertificate(position, cert, explicit, remaining) {
   if (cert?.version !== 1 || cert.player !== player || base.winner || !base.legal(cert.move, ply)) {
     throw new Error('Illegal certificate root');
   }
+  if (cert.kind === 'no-segment') {
+    if (possibleLine(base.grid, position.rules)) throw new Error('Draw still has a viable segment');
+    return {outcome: 'draw', plies: 0, covered: 0};
+  }
   if (cert.kind === 'tree') return verifyTree(base, ply, player, cert);
   if (cert.kind === 'chain') {
     if (!remaining || base.runs(cert.move, player).length) throw new Error('Invalid threat chain step');
@@ -96,6 +100,7 @@ function checkCertificate(position, cert, explicit, remaining) {
       }
     }
     const child = checkCertificate({...position, moves: [...position.moves, cert.move, cert.hole]}, cert.next, explicit, remaining - 1);
+    if (child.outcome === 'draw') throw new Error('Threat chain continuation is a draw');
     return {plies: Math.max(3, child.plies + 2), covered: covered + child.covered};
   }
   if (cert.kind === 'immediate') {
@@ -168,4 +173,31 @@ function verifyTree(base, ply, attacker, cert) {
   }
   inspect(cert.tree, ply, 0);
   return {plies, covered, nodes};
+}
+
+// Row-major dynamic programming is independent of the engine's border walks.
+function possibleLine(grid, {rows, cols, k}) {
+  if (k > Math.max(rows, cols)) return false;
+  const stride = cols + 2;
+  for (const player of [1, 2]) {
+    const down = new Uint16Array(stride);
+    const fromLeft = new Uint16Array(stride);
+    const fromRight = new Uint16Array(stride);
+    for (let row = 0; row < rows; row++) {
+      let across = 0;
+      let previousLeft = 0;
+      for (let col = 1; col <= cols; col++) {
+        const cell = grid[row * cols + col - 1];
+        const open = cell === player || cell === 0;
+        across = open ? across + 1 : 0;
+        down[col] = open ? down[col] + 1 : 0;
+        const nextLeft = fromLeft[col];
+        fromLeft[col] = open ? previousLeft + 1 : 0;
+        previousLeft = nextLeft;
+        fromRight[col] = open ? fromRight[col + 1] + 1 : 0;
+        if (across >= k || down[col] >= k || fromLeft[col] >= k || fromRight[col] >= k) return true;
+      }
+    }
+  }
+  return false;
 }

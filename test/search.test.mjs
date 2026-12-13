@@ -84,3 +84,57 @@ test('a one-ply budget still blocks a visible remote immediate win', () => {
   assert.equal(result.move, 9044);
   assert.equal(result.status, 'unknown');
 });
+
+test('a bounded tactical probe reaches an old split line beyond a busy frontier', () => {
+  const board = make({rows: 256, cols: 256, k: 30, win: 'exact'});
+  const hole = board.id(200, 215);
+  for (let i = 0; i < 29; i++) {
+    board.play(board.id(200, 200 + i + Number(i >= 15)));
+    board.play(board.id(60, 2 * i + 3));
+  }
+  for (let i = 0; i < 10; i++) {
+    board.play(board.id(80, 3 * i));
+    board.play(board.id(100, 3 * i));
+  }
+  const position = board.position();
+  assert.ok(board.frontier.size > 144);
+  const result = search(board, {scan: 12, time: 1000});
+  assert.equal(result.move, hole);
+  assert.equal(verifyCertificate(position, result.certificate).lines[0].length, 30);
+  board.play(hole);
+  assert.equal(board.winner, 1);
+  board.undo();
+  assert.deepEqual([...board.immediate()], [hole]);
+  assert.deepEqual(board.position(), position);
+});
+
+test('blocked geometry proves a draw while the replay remains playable', async () => {
+  const {drawGate} = await import('../scripts/draw-gate.mjs');
+  for (const {verification} of drawGate()) assert.equal(verification.outcome, 'draw');
+});
+
+test('the draw verifier considers all four axes and rejects even one viable line', () => {
+  const width = 10;
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const corridor = new Set(Array.from({length: 6}, (_, i) => (2 + dr * i) * width + 6 + dc * i - Number(dc > 0) * 4));
+    const blocked = Array.from({length: 100}, (_, i) => i).filter(id => !corridor.has(id));
+    const board = make({rows: 10, cols: width, k: 6, blocked});
+    const cert = {version: 1, kind: 'no-segment', player: 1, move: [...corridor][0]};
+    assert.throws(() => verifyCertificate(board.position(), cert), /Draw still has a viable segment/);
+  }
+});
+
+test('blocking an open end reduces long-run potential even before an immediate threat', async () => {
+  const {livePotential} = await import('../src/evaluation.mjs');
+  const board = make({rows: 32, cols: 32, k: 10});
+  for (let i = 0; i < 7; i++) {
+    board.play(board.id(5, 8 + i));
+    board.play(board.id(26, 2 * i));
+  }
+  board.play(board.id(24, 24));
+  assert.equal(board.turn, 2);
+  const before = livePotential(board, 1, Infinity);
+  board.play(board.id(5, 7));
+  assert.equal(board.longest[1], 7);
+  assert.ok(livePotential(board, 1, Infinity) < before);
+});

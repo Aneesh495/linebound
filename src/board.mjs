@@ -21,6 +21,8 @@ export class Board {
     this.closed = new Set(this.rules.blocked);
     this.intervals = [null, AXES.map(() => new Map()), AXES.map(() => new Map())];
     this.longest = [0, 0, 0];
+    this.threatLength = Math.floor(this.rules.k / 2);
+    this.threatEnds = [null, AXES.map(() => new Set()), AXES.map(() => new Set())];
     this.history = [];
     this.hash = 0n;
     this.lines = [];
@@ -105,6 +107,16 @@ export class Board {
     }
   }
 
+  setEnd(player, axis, id, length) {
+    if (id < 0) return;
+    const ends = this.intervals[player][axis];
+    const threats = this.threatEnds[player][axis];
+    if (length === undefined) ends.delete(id);
+    else ends.set(id, length);
+    if (this.threatLength > 0 && length >= this.threatLength) threats.add(id);
+    else threats.delete(id);
+  }
+
   play(id) {
     if (!this.legal(id)) throw new RangeError('Illegal placement at ' + id + ' on ply ' + this.ply);
     const player = this.turn;
@@ -115,10 +127,10 @@ export class Board {
       const ends = this.intervals[player][axis];
       const keys = [...new Set([start, end, near, far])].filter(key => key >= 0);
       patches.push(keys.map(key => [key, ends.get(key)]));
-      ends.delete(near);
-      ends.delete(far);
-      ends.set(start, length);
-      ends.set(end, length);
+      this.setEnd(player, axis, near);
+      this.setEnd(player, axis, far);
+      this.setEnd(player, axis, start, length);
+      if (start !== end) this.setEnd(player, axis, end, length);
       this.longest[player] = Math.max(this.longest[player], length);
     }
     this.write(id, player);
@@ -135,11 +147,7 @@ export class Board {
     if (!record) throw new RangeError('No placement to undo');
     const {id, player, patches, previousLongest} = record;
     for (const [axis, entries] of patches.entries()) {
-      const ends = this.intervals[player][axis];
-      for (const [key, value] of entries) {
-        if (value === undefined) ends.delete(key);
-        else ends.set(key, value);
-      }
+      for (const [key, value] of entries) this.setEnd(player, axis, key, value);
     }
     this.write(id, 0);
     this.neighbors(id, -1);
@@ -159,11 +167,29 @@ export class Board {
       .map(([id, player]) => id.toString(36) + ':' + player).join(',');
   }
 
-  *immediate(player = this.turn, ply = this.ply) {
+  *winningCandidates(player) {
     if (this.done) return;
-    const candidates = this.rules.k === 1 ? this.legalMoves() : this.frontier.keys();
-    for (const id of candidates) {
-      if (this.legal(id, ply) && this.winsAt(id, player)) yield id;
+    if (this.rules.k === 1) {
+      for (let id = 0; id < this.area; id++) yield id;
+      return;
+    }
+    // One side of a completed line contains at least floor(k / 2) stones.
+    for (const [axis, [dr, dc]] of AXES.entries()) {
+      for (const endpoint of this.threatEnds[player][axis]) {
+        const [row, col] = this.xy(endpoint);
+        yield this.id(row + dr, col + dc);
+        yield this.id(row - dr, col - dc);
+      }
+    }
+  }
+
+  *immediate(player = this.turn, ply = this.ply) {
+    const seen = new Set();
+    for (const id of this.winningCandidates(player)) {
+      if (!seen.has(id) && this.legal(id, ply) && this.winsAt(id, player)) {
+        seen.add(id);
+        yield id;
+      }
     }
   }
 
