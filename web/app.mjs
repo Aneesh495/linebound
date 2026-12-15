@@ -63,6 +63,7 @@ function install(position, ply = position.moves.length) {
   const candidate = Board.load(position);
   if (!Number.isInteger(ply) || ply < 0 || ply > candidate.ply) throw new Error('Invalid replay cursor');
   stop();
+  notify('');
   board = candidate;
   moves = [...position.moves];
   while (board.ply > ply) board.undo();
@@ -94,7 +95,10 @@ function place(id, bot = false) {
   if (!bot) stop();
   moves = [...moves.slice(0, board.ply), id];
   board.play(id);
-  if (!bot) resetAnalysis();
+  if (!bot) {
+    notify('');
+    resetAnalysis();
+  }
   if (board.done) stop();
   persist();
   sync();
