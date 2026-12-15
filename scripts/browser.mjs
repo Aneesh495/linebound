@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const output = resolve(process.argv[2] ?? 'build/browser');
+const smokeOnly = process.argv.slice(3).includes('--smoke');
 const candidates = [
   process.env.LINEBOUND_CHROME,
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -107,6 +108,18 @@ async function runBrowser(session, home) {
   await session.key('Enter', 'Enter', 13);
   assert.equal(await status('ply'), '2 / 2');
   checks.push('keyboard placement');
+  // At the start of this sequence, the keyboard cursor is on O's stone.
+  const errorIsHidden = () => run('document.getElementById("error").hidden');
+  await session.key('Enter', 'Enter', 13);
+  assert.equal(await errorIsHidden(), false);
+  assert.match(await status('error'), /illegal/);
+  await session.key('ArrowUp', 'ArrowUp', 38);
+  await session.key('Enter', 'Enter', 13);
+  assert.equal(await status('ply'), '3 / 3');
+  assert.equal(await errorIsHidden(), true, 'A legal move must clear the old placement error');
+  await click('undo');
+  assert.equal(await status('ply'), '2 / 2');
+  checks.push('a corrected move clears the stale placement warning');
   await click('back');
   await session.send('Page.reload');
   await until(async () => (await status('ply')) === '1 / 2', 'persisted replay cursor');
@@ -122,7 +135,16 @@ async function runBrowser(session, home) {
   await run('document.getElementById("position-dialog").close()');
   checks.push('invalid import preserves session');
 
+  await run('document.getElementById("board").focus()');
+  await session.key('Enter', 'Enter', 13);
+  assert.equal(await errorIsHidden(), false);
   await click('challenge');
+  assert.equal(await errorIsHidden(), true, 'A newly loaded game must clear old placement warnings');
+  checks.push('new positions clear stale warnings');
+  if (smokeOnly) {
+    assert.deepEqual(session.errors, []);
+    return {checks};
+  }
   await click('analyze');
   await until(async () => String(await status('analysis')).includes('Immediate win verified'), 'challenge verified');
   const witness = await status('analysis');
@@ -263,7 +285,7 @@ try {
   const checks = await runBrowser(session, home);
   const record = {browser: version.product, ...checks};
   await writeFile(join(output, 'browser.json'), JSON.stringify(record, null, 2) + '\n');
-  console.log(JSON.stringify({browser: record.browser, checks: record.checks, p95: record.frames.p95}));
+  console.log(JSON.stringify({browser: record.browser, checks: record.checks, p95: record.frames?.p95}));
 } finally {
   server.kill();
   if (session && socket.readyState === WebSocket.OPEN) {

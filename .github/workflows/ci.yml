@@ -12,3 +12,13 @@ jobs:
         with:
           node-version: '22'
       - run: make doctor build test exact demo verify-proof
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run the real Chromium interaction smoke
+        run: node scripts/browser.mjs build/browser-smoke --smoke
