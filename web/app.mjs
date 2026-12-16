@@ -106,6 +106,7 @@ function place(id, bot = false) {
 
 function seek(ply) {
   stop();
+  notify('');
   while (board.ply > ply) board.undo();
   while (board.ply < ply) board.play(moves[board.ply]);
   resetAnalysis();

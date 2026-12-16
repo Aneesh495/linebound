@@ -127,6 +127,16 @@ async function runBrowser(session, home) {
   assert.equal(await status('ply'), '2 / 2');
   checks.push('replay and reload');
 
+  await run('document.getElementById("board").focus()');
+  await session.key('Enter', 'Enter', 13);
+  assert.equal(await errorIsHidden(), false, 'The replay starts with an illegal-placement warning');
+  await click('back');
+  assert.equal(await status('ply'), '1 / 2');
+  assert.equal(await errorIsHidden(), true, 'Moving the replay cursor must clear the prior position warning');
+  await click('forward');
+  assert.equal(await status('ply'), '2 / 2');
+  checks.push('replay clears a warning from the previous position');
+
   await click('exchange');
   await run('document.getElementById("encoded").value = "{bad"');
   await click('import');
