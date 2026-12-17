@@ -58,7 +58,11 @@ try {
         if (example.position && example.version !== 1) throw new Error('Unsupported proof packet version');
         const position = example.position ?? example.before;
         const checked = verifyCertificate(position, example.certificate, {explicit: true});
-        if (example.verification) assert.deepEqual(example.verification, checked, 'Proof packet verification mismatch');
+        for (const field of ['verification', 'checked']) {
+          if (Object.hasOwn(example, field)) {
+            assert.deepEqual(example[field], checked, 'Proof packet verification mismatch');
+          }
+        }
         show(checked);
       }
       break;
