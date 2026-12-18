@@ -43,7 +43,7 @@ function sync() {
   get('ply').textContent = board.ply + ' / ' + moves.length;
   get('back').disabled = !board.ply;
   get('forward').disabled = board.ply === moves.length;
-  get('undo').disabled = !moves.length;
+  get('undo').disabled = !board.ply;
   for (const id of ['analyze', 'bot']) get(id).disabled = Boolean(worker) || board.done;
   get('watch').textContent = watching ? 'Stop watching' : 'Watch bots';
   get('watch').setAttribute('aria-pressed', String(watching));
@@ -190,8 +190,8 @@ get('back').onclick = () => seek(board.ply - 1);
 get('forward').onclick = () => seek(board.ply + 1);
 get('timeline').oninput = event => seek(Number(event.target.value));
 get('undo').onclick = () => {
-  if (board.ply) seek(board.ply - 1);
-  else stop();
+  if (!board.ply) return;
+  seek(board.ply - 1);
   moves = moves.slice(0, board.ply);
   persist();
   sync();
