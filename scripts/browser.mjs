@@ -127,6 +127,17 @@ async function runBrowser(session, home) {
   assert.equal(await status('ply'), '2 / 2');
   checks.push('replay and reload');
 
+  await click('back');
+  await click('back');
+  assert.equal(await status('ply'), '0 / 2');
+  await click('undo');
+  assert.equal(await status('ply'), '0 / 2', 'Undo at the beginning must not erase the replay');
+  assert.equal(await run('document.getElementById("undo").disabled'), true);
+  await click('forward');
+  await click('forward');
+  assert.equal(await status('ply'), '2 / 2');
+  checks.push('undo at the beginning preserves the replay');
+
   await run('document.getElementById("board").focus()');
   await session.key('Enter', 'Enter', 13);
   assert.equal(await errorIsHidden(), false, 'The replay starts with an illegal-placement warning');
