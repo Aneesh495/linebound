@@ -13,6 +13,19 @@ import {stress} from './stress.mjs';
 import {demo, tacticalGate} from './tactical-gate.mjs';
 
 const [command, path, proofPath] = process.argv.slice(2);
+if (command === '--help' || command === '-h' || command === 'help') {
+  console.log([
+    'Usage: node scripts/linebound.mjs COMMAND [PATH] [PROOF]',
+    '',
+    '  analyze PATH                 Analyze a position and include a verified certificate when one is found',
+    '  tree-proof [PATH]            Search a position with at most 14 empty cells, or run the tree gate',
+    '  verify-proof [PATH] [PROOF]  Recheck a saved proof packet, a position with a certificate, or the demo',
+    '  demo [PATH]                  Write the challenge demo receipt',
+    '  exact | stress | arena | prove',
+    '  acceptance [DIR] | verify [DIR]',
+  ].join('\n'));
+  process.exit(0);
+}
 const show = value => console.log(JSON.stringify(value, null, 2));
 try {
   switch (command) {
@@ -72,6 +85,9 @@ try {
     default: throw new Error('Choose analyze, exact, stress, arena, prove, tree-proof, demo, verify-proof, acceptance, or verify');
   }
 } catch (error) {
-  console.error(error.stack);
+  // Command-line mistakes such as a missing file or malformed JSON get one line,
+  // not a stack trace. Set LINEBOUND_DEBUG=1 to see where an unexpected failure came from.
+  if (process.env.LINEBOUND_DEBUG) console.error(error.stack);
+  else console.error('Error: ' + (error instanceof Error ? error.message : String(error)));
   process.exitCode = 1;
 }
