@@ -6,7 +6,12 @@ import {extname, resolve, sep} from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mime = {'.html': 'text/html', '.mjs': 'text/javascript', '.css': 'text/css'};
-const port = Number(process.env.LINEBOUND_PORT ?? 4173);
+const configuredPort = process.env.LINEBOUND_PORT ?? '4173';
+const port = Number(configuredPort);
+if (!/^\d+$/.test(configuredPort) || !Number.isInteger(port) || port > 65535) {
+  console.error('LINEBOUND_PORT must be an integer from 0 to 65535.');
+  process.exit(1);
+}
 const base = resolve(root);
 const server = createServer(async (req, res) => {
   try {
@@ -29,5 +34,13 @@ const server = createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end();
   }
+});
+server.on('error', error => {
+  if (error.code === 'EADDRINUSE') {
+    console.error('Port ' + port + ' is already in use. Choose another LINEBOUND_PORT.');
+  } else {
+    console.error('Could not start Linebound on port ' + port + ': ' + error.message);
+  }
+  process.exitCode = 1;
 });
 server.listen(port, '127.0.0.1', () => console.log('Linebound at http://127.0.0.1:' + server.address().port + '/web/'));
