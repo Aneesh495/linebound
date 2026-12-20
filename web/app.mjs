@@ -149,12 +149,14 @@ function analyze(apply = false) {
       return;
     }
     const {result} = message;
-    get('analysis').textContent = describe(result);
-    view.witness = result.outcome === 'draw' ? null : result.move;
+    const played = apply && result.move != null && board.legal(result.move);
+    const description = describe(result);
+    get('analysis').textContent = played ? 'Bot move from ply ' + position.moves.length + ': ' + description : description;
+    view.witness = played || result.outcome === 'draw' ? null : result.move;
     if (result.certificate) {
       proofPacket = {version: 1, position, certificate: result.certificate, verification: result.verification};
     }
-    if (apply && result.move !== null && result.move !== undefined) place(result.move, true);
+    if (played) place(result.move, true);
     if (watching && !board.done) whenNext = setTimeout(() => analyze(true), 250);
     sync();
   }
@@ -212,7 +214,8 @@ get('out').onclick = () => view.zoom(.8);
 get('fit').onclick = () => view.center();
 function showJSON(value, proof) {
   get('dialog-title').textContent = proof ? 'Verified proof' : 'Position encoder';
-  get('encoded-label').textContent = proof ? 'Position, certificate, and verification result' :
+  get('encoded-label').textContent = proof ?
+    'Position, certificate, and verification result from ply ' + value.position.moves.length :
     'Versioned JSON for the selected replay position';
   get('encoded').readOnly = proof;
   get('encoded').value = JSON.stringify(value, null, 2);
