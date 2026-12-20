@@ -162,6 +162,14 @@ async function runBrowser(session, home) {
   await click('challenge');
   assert.equal(await errorIsHidden(), true, 'A newly loaded game must clear old placement warnings');
   checks.push('new positions clear stale warnings');
+  await click('bot');
+  await until(async () => (await status('turn')) === 'X wins', 'challenge bot placement');
+  assert.match(await status('analysis'), /^Bot move from ply 58: Immediate win verified/);
+  await click('inspect-proof');
+  assert.match(await status('encoded-label'), /from ply 58/);
+  await run('document.getElementById("position-dialog").close()');
+  checks.push('applied bot proof is labeled with its original position');
+  await click('challenge');
   if (smokeOnly) {
     assert.deepEqual(session.errors, []);
     return {checks};
