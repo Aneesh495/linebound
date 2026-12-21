@@ -12,7 +12,7 @@ import {exactGate} from './exact-gate.mjs';
 import {stress} from './stress.mjs';
 import {demo, tacticalGate} from './tactical-gate.mjs';
 
-const [command, path, proofPath] = process.argv.slice(2);
+const [command, path, proofPath, ...extra] = process.argv.slice(2);
 if (command === '--help' || command === '-h' || command === 'help') {
   console.log([
     'Usage: node scripts/linebound.mjs COMMAND [PATH] [PROOF]',
@@ -28,6 +28,12 @@ if (command === '--help' || command === '-h' || command === 'help') {
 }
 const show = value => console.log(JSON.stringify(value, null, 2));
 try {
+  const arity = {analyze: 1, 'tree-proof': 1, exact: 0, stress: 0, arena: 0,
+    prove: 0, demo: 1, 'verify-proof': 2, acceptance: 1, verify: 1};
+  const count = extra.length + Number(path !== undefined) + Number(proofPath !== undefined);
+  if (Object.hasOwn(arity, command) && count > arity[command]) {
+    throw new Error('Too many arguments for ' + command + '; see --help');
+  }
   switch (command) {
     case 'analyze': {
       if (!path) throw new Error('Provide POSITION=/path/to/position.json');
