@@ -50,3 +50,11 @@ test('--help prints usage and succeeds', () => {
     assert.equal(result.stderr, '');
   }
 });
+
+test('commands reject surplus arguments rather than silently using another input', () => {
+  for (const args of [['exact', 'unexpected'], ['verify-proof', 'position.json', 'proof.json', 'extra']]) {
+    const result = run(args);
+    oneLineError(result);
+    assert.match(result.stderr, /Too many arguments/);
+  }
+});
