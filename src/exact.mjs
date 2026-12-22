@@ -3,7 +3,14 @@ import {canonical, checkedSymmetries} from './symmetry.mjs';
 
 const MAX_EMPTY = 16;
 
+export function validateBudget(nodes, time) {
+  if (!Number.isSafeInteger(nodes) || nodes < 0 || !Number.isFinite(time) || time < 0) {
+    throw new RangeError('Expected a nonnegative integer node budget and finite nonnegative time budget');
+  }
+}
+
 export function exact(board, {nodes = 300000, time = 3000} = {}) {
+  validateBudget(nodes, time);
   if (!(board instanceof Board)) throw new TypeError('Expected Board');
   if (board.done) return {status: 'exact', outcome: board.winner ? 'loss' : 'draw', value: board.winner ? -1 : 0, move: null, nodes: 0};
   if (board.empty > MAX_EMPTY) return {status: 'unknown', reason: 'exact empty-cell limit', nodes: 0};

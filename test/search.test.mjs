@@ -138,3 +138,18 @@ test('blocking an open end reduces long-run potential even before an immediate t
   assert.equal(board.longest[1], 7);
   assert.ok(livePotential(board, 1, Infinity) < before);
 });
+
+test('nonfinite or negative search budgets fail before reading or mutating the board', () => {
+  const board = make({rows: 3, cols: 3, k: 3});
+  const before = board.position();
+  for (const solve of [exact, search, tactics]) {
+    for (const options of [
+      {nodes: NaN}, {nodes: Infinity}, {nodes: -1}, {nodes: 1.5}, {nodes: '10'},
+      {time: NaN}, {time: Infinity}, {time: -1}, {time: '10'},
+    ]) {
+      assert.throws(() => solve(board, options), RangeError);
+      assert.deepEqual(board.position(), before);
+    }
+    if (solve !== tactics) assert.equal(solve(board, {nodes: 0, time: 0}).status, 'unknown');
+  }
+});
