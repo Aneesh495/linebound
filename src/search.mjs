@@ -1,6 +1,6 @@
 import {noViableLine} from './draw.mjs';
 import {livePotential} from './evaluation.mjs';
-import {exact} from './exact.mjs';
+import {exact, validateBudget} from './exact.mjs';
 import {ThreatGraph} from './threats.mjs';
 
 const MATE = 100000;
@@ -85,6 +85,7 @@ function probeImmediate(board, player, ply, budget) {
 
 export function tactics(board, options = {}) {
   const settings = {...DEFAULTS, ...options};
+  validateBudget(settings.nodes, settings.time);
   const deadline = settings.deadline ?? elapsedDeadline(settings);
   const attacker = board.turn;
   const inspect = (player, ply, limit) => probeImmediate(board, player, ply, {...settings, deadline, limit});
@@ -134,6 +135,7 @@ export function tactics(board, options = {}) {
 
 export function search(board, options = {}) {
   const settings = {...DEFAULTS, ...options};
+  validateBudget(settings.nodes, settings.time);
   const deadline = elapsedDeadline(settings);
   if (board.done) return {status: 'exact', outcome: board.winner ? 'loss' : 'draw', move: null, nodes: 0};
   if (board.empty <= 16 && settings.allowExact !== false) {
