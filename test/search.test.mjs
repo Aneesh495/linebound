@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Board} from '../src/board.mjs';
 import {exact} from '../src/exact.mjs';
+import {proofTree} from '../src/proof-tree.mjs';
 import {search, tactics} from '../src/search.mjs';
 import {ThreatGraph, bestWindows} from '../src/threats.mjs';
 import {verifyCertificate} from '../src/oracle.mjs';
@@ -142,7 +143,7 @@ test('blocking an open end reduces long-run potential even before an immediate t
 test('nonfinite or negative search budgets fail before reading or mutating the board', () => {
   const board = make({rows: 3, cols: 3, k: 3});
   const before = board.position();
-  for (const solve of [exact, search, tactics]) {
+  for (const solve of [exact, search, tactics, proofTree]) {
     for (const options of [
       {nodes: NaN}, {nodes: Infinity}, {nodes: -1}, {nodes: 1.5}, {nodes: '10'},
       {time: NaN}, {time: Infinity}, {time: -1}, {time: '10'},
@@ -152,4 +153,17 @@ test('nonfinite or negative search budgets fail before reading or mutating the b
     }
     if (solve !== tactics) assert.equal(solve(board, {nodes: 0, time: 0}).status, 'unknown');
   }
+});
+
+test('proof tree zero-node budget reports no visits and preserves board', () => {
+  const board = make({rows: 3, cols: 3, k: 3}, [0, 3, 1, 4]);
+  const before = board.position();
+  const result = proofTree(board, {nodes: 0, time: 1000});
+  assert.equal(result.status, 'unknown');
+  assert.equal(result.nodes, 0);
+  assert.deepEqual(board.position(), before);
+  const positive = proofTree(board, {nodes: 1000, time: 1000});
+  assert.equal(positive.status, 'proved');
+  verifyCertificate(board.position(), positive.certificate);
+  assert.deepEqual(board.position(), before);
 });
