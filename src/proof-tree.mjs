@@ -1,3 +1,6 @@
+import {Board} from './board.mjs';
+import {validateBudget} from './exact.mjs';
+
 const UNKNOWN = 1;
 const INFINITY = Number.POSITIVE_INFINITY;
 
@@ -20,9 +23,12 @@ function extract(node, attacking) {
 }
 
 export function proofTree(board, {nodes = 5000, time = 1000} = {}) {
+  validateBudget(nodes, time);
+  if (!(board instanceof Board)) throw new TypeError('Expected Board');
   const attacker = board.turn;
   if (board.done) return {status: 'disproved', reason: 'terminal position', nodes: 0};
   if (board.empty > 14) return {status: 'unknown', reason: 'proof tree empty-cell limit', nodes: 0};
+  if (nodes === 0 || time === 0) return {status: 'unknown', reason: 'proof tree budget exhausted', nodes: 0};
   const deadline = performance.now() + time;
   const empties = [];
   for (let id = 0; id < board.area; id++) {
