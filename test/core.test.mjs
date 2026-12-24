@@ -40,3 +40,18 @@ test('row boundaries and exact overrun', () => {
   const narrow = Board.load({version: 1, rules: {rows: 4, cols: 1, k: 2}, moves: [1, 3, 0]});
   assert.equal(narrow.lines.length, 1);
 });
+
+test('nonintegral and nonfinite coordinates cannot alias playable cells', () => {
+  const board = new Board({rows: 3, cols: 3, k: 3});
+  for (const id of [NaN, Infinity, -Infinity, 0.5, '0', null]) {
+    assert.equal(board.get(id), -1);
+    assert.equal(board.legal(id), false);
+    assert.equal(board.winsAt(id, 1), false);
+  }
+  for (const coord of [NaN, 0.5, '1', Infinity]) {
+    assert.equal(board.id(coord, 1), -1);
+    assert.equal(board.id(1, coord), -1);
+  }
+  assert.equal(board.id(1, 1), 4);
+  assert.equal(board.get(4), 0);
+});
