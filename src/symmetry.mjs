@@ -31,3 +31,20 @@ export function canonical(board, maps) {
   }
   return best;
 }
+
+export function describeSymmetry(board) {
+  const maps = checkedSymmetries(board.rules);
+  if (!maps.length) return {applicable: false, group: null, stabilizer: null, orbit: null, canonical: null};
+  // Thin or one-cell rectangles can produce duplicate geometric transforms.
+  // Count distinct permutations instead of claiming extra group elements.
+  const unique = [...new Map(maps.map(mapping => [mapping.join(','), mapping])).values()];
+  const encode = mapping => [...board.stones]
+    .map(([id, side]) => mapping[id] * 2 + side - 1).sort((a,b)=>a-b).join(',');
+  const identity = encode(Array.from({length:board.area},(_,id)=>id));
+  const states = unique.map(encode);
+  const orbit = new Set(states).size;
+  const stabilizer = states.filter(value=>value===identity).length;
+  // Orbit-stabilizer is exact for the rule-preserving permutation subgroup.
+  if (orbit * stabilizer !== unique.length) throw new Error('Invalid rule symmetry group');
+  return {applicable:true,group:unique.length,stabilizer,orbit,canonical:states.sort()[0]};
+}
