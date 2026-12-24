@@ -35,7 +35,7 @@ export class Board {
   get done() { return Boolean(this.winner) || !this.empty; }
 
   id(row, col) {
-    return row >= 0 && col >= 0 && row < this.rules.rows && col < this.rules.cols
+    return Number.isInteger(row) && Number.isInteger(col) && row >= 0 && col >= 0 && row < this.rules.rows && col < this.rules.cols
       ? row * this.rules.cols + col : -1;
   }
 
@@ -46,7 +46,7 @@ export class Board {
   }
 
   get(id) {
-    if (id < 0 || id >= this.area) return -1;
+    if (!Number.isInteger(id) || id < 0 || id >= this.area) return -1;
     if (this.closed.has(id)) return 3;
     const [row, col] = this.xy(id);
     return this.tiles.get(this.widthKey(row, col))?.cells[(row % SIDE) * SIDE + col % SIDE] ?? 0;
