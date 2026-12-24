@@ -3,6 +3,7 @@ import {search} from '../src/search.mjs';
 import {mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {Board} from '../src/board.mjs';
+import {describeSymmetry} from '../src/symmetry.mjs';
 import {proofTree} from '../src/proof-tree.mjs';
 import {treeGate} from './tree-gate.mjs';
 import {verifyCertificate} from '../src/oracle.mjs';
@@ -17,6 +18,7 @@ if (command === '--help' || command === '-h' || command === 'help') {
   console.log([
     'Usage: node scripts/linebound.mjs COMMAND [PATH] [PROOF]',
     '',
+    '  symmetry PATH                Report exact rule-preserving position orbit and stabilizer',
     '  analyze PATH                 Analyze a position and include a verified certificate when one is found',
     '  tree-proof [PATH]            Search a position with at most 14 empty cells, or run the tree gate',
     '  verify-proof [PATH] [PROOF]  Recheck a saved proof packet, a position with a certificate, or the demo',
@@ -28,13 +30,18 @@ if (command === '--help' || command === '-h' || command === 'help') {
 }
 const show = value => console.log(JSON.stringify(value, null, 2));
 try {
-  const arity = {analyze: 1, 'tree-proof': 1, exact: 0, stress: 0, arena: 0,
+  const arity = {analyze: 1, symmetry: 1, 'tree-proof': 1, exact: 0, stress: 0, arena: 0,
     prove: 0, demo: 1, 'verify-proof': 2, acceptance: 1, verify: 1};
   const count = extra.length + Number(path !== undefined) + Number(proofPath !== undefined);
   if (Object.hasOwn(arity, command) && count > arity[command]) {
     throw new Error('Too many arguments for ' + command + '; see --help');
   }
   switch (command) {
+    case 'symmetry': {
+      if (!path) throw new Error('Provide POSITION=/path/to/position.json');
+      show(describeSymmetry(Board.load(await json(path))));
+      break;
+    }
     case 'analyze': {
       if (!path) throw new Error('Provide POSITION=/path/to/position.json');
       const position = await json(path);
@@ -88,7 +95,7 @@ try {
     }
     case 'acceptance': await accept(path ?? 'evidence/full'); break;
     case 'verify': await verify(path ?? 'evidence/full'); break;
-    default: throw new Error('Choose analyze, exact, stress, arena, prove, tree-proof, demo, verify-proof, acceptance, or verify');
+    default: throw new Error('Choose symmetry, analyze, exact, stress, arena, prove, tree-proof, demo, verify-proof, acceptance, or verify');
   }
 } catch (error) {
   // Command-line mistakes such as a missing file or malformed JSON get one line,
