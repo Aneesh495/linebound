@@ -38,3 +38,16 @@ Set `LINEBOUND_CHROME` if Chrome or Chromium has a nonstandard path. Set `LINEBO
 ## Method and limits
 
 The board keeps 32 × 32 chunks, a counted frontier and four reversible endpoint indexes. Small games use complete minimax with legal symmetries. On larger boards, candidate-ordered alpha-beta proposes moves, and a separate certificate path covers immediate wins, forks and short forcing chains and draws with no viable winning segment. A bounded proof-number search supplies individually checkable trees on small residual games. See [rules](docs/rules.md), [architecture](docs/architecture.md), [evidence](docs/evidence.md), [status](docs/status.md), and [recovery](docs/runbook.md).
+
+### Exact action support
+
+For a bounded position, the `move-support` command reports the minimax
+win/draw/loss value of every legal move, plus all moves attaining the root
+value. Unlike a single selected candidate, this distinguishes a unique
+optimal action from multiple equally optimal actions. If the shared exact
+node/time budget is exhausted, it returns unknown rather than publishing
+a misleading partial list.
+
+```sh
+node scripts/linebound.mjs move-support position.json
+```

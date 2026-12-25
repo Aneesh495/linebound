@@ -36,10 +36,12 @@ export function exactGate() {
     if (checked.has(key)) return;
     checked.add(key);
     const expected = map.get(key);
-    const result = exact(board, {nodes: 300000, time: 30000});
+    const result = exact(board, {nodes: 300000, time: 30000, allMoves: true});
     assert.equal(result.value, expected.value);
     if (expected.moves.size) {
       assert.equal(expected.moves.get(result.move), expected.value);
+      assert.deepEqual(result.moveValues, [...expected.moves].map(([move,value]) => ({move,value})));
+      assert.deepEqual(result.optimalMoves, [...expected.moves].filter(([,v]) => v === expected.value).map(([move]) => move));
       if (expected.value >= 0) policyChecked[board.turn === 1 ? 'X' : 'O']++;
     }
     const terminal = replay(board.position());
