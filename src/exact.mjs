@@ -9,10 +9,11 @@ export function validateBudget(nodes, time) {
   }
 }
 
-export function exact(board, {nodes = 300000, time = 3000} = {}) {
+export function exact(board, {nodes = 300000, time = 3000, allMoves = false} = {}) {
   validateBudget(nodes, time);
+  if (typeof allMoves !== 'boolean') throw new TypeError('Expected boolean allMoves');
   if (!(board instanceof Board)) throw new TypeError('Expected Board');
-  if (board.done) return {status: 'exact', outcome: board.winner ? 'loss' : 'draw', value: board.winner ? -1 : 0, move: null, nodes: 0};
+  if (board.done) return {status: 'exact', outcome: board.winner ? 'loss' : 'draw', value: board.winner ? -1 : 0, move: null, nodes: 0, ...(allMoves ? {moveValues: [], optimalMoves: []} : {})};
   if (board.empty > MAX_EMPTY) return {status: 'unknown', reason: 'exact empty-cell limit', nodes: 0};
   const memo = new Map();
   const equivalent = new Map();
@@ -47,18 +48,21 @@ export function exact(board, {nodes = 300000, time = 3000} = {}) {
   function root() {
     let value = -2;
     let move = null;
+    const moveValues = [];
     for (const candidate of board.legalMoves()) {
       board.play(candidate);
       let child;
       try { child = solve(); }
       finally { board.undo(); }
+      if (allMoves) moveValues.push({move: candidate, value: -child || 0});
       if (-child > value) {
         move = candidate;
         value = -child || 0;
       }
-      if (value === 1) break;
+      if (value === 1 && !allMoves) break;
     }
-    return {status: 'exact', outcome: ['loss', 'draw', 'win'][value + 1], value, move, nodes: visited};
+    const support = allMoves ? {moveValues, optimalMoves: moveValues.filter(row => row.value === value).map(row => row.move)} : {};
+    return {status: 'exact', outcome: ['loss', 'draw', 'win'][value + 1], value, move, nodes: visited, ...support};
   }
   try { return root(); }
   catch (error) {
