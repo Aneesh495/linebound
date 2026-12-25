@@ -51,3 +51,12 @@ a misleading partial list.
 ```sh
 node scripts/linebound.mjs move-support position.json
 ```
+
+### Root-action overlap
+
+`node scripts/linebound.mjs branch-overlap POSITION.json 3` counts unique
+positions reachable at each exact depth by each initial legal placement,
+including shared positions, exclusive positions per root action, and maximum
+root support. Area is capped at 16 and depth at five. Terminal positions
+are not expanded; blocked cells and opening rules are honored. Shared
+reachability does not imply equal minimax values or interchangeable moves.
