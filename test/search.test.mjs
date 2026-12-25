@@ -167,3 +167,19 @@ test('proof tree zero-node budget reports no visits and preserves board', () => 
   verifyCertificate(board.position(), positive.certificate);
   assert.deepEqual(board.position(), before);
 });
+
+test('zero exact budget on a nonterminal immediate-win position never reports a solved search', () => {
+  const board = make({rows: 3, cols: 3, k: 3}, [0, 3, 1, 4]);
+  const before = board.position();
+  for (const budget of [{nodes: 0, time: 1000}, {nodes: 1000, time: 0}]) {
+    const result = exact(board, budget);
+    assert.equal(result.status, 'unknown');
+    assert.equal(result.nodes, 0);
+    assert.deepEqual(board.position(), before);
+  }
+  const positive = exact(board, {nodes: 1000, time: 1000});
+  assert.equal(positive.outcome, 'win');
+  assert.equal(positive.move, 2);
+  board.play(2);
+  assert.equal(exact(board, {nodes: 0, time: 0}).outcome, 'loss');
+});

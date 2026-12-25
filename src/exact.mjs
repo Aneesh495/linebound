@@ -15,6 +15,7 @@ export function exact(board, {nodes = 300000, time = 3000, allMoves = false} = {
   if (!(board instanceof Board)) throw new TypeError('Expected Board');
   if (board.done) return {status: 'exact', outcome: board.winner ? 'loss' : 'draw', value: board.winner ? -1 : 0, move: null, nodes: 0, ...(allMoves ? {moveValues: [], optimalMoves: []} : {})};
   if (board.empty > MAX_EMPTY) return {status: 'unknown', reason: 'exact empty-cell limit', nodes: 0};
+  if (nodes === 0 || time === 0) return {status: 'unknown', reason: 'exact budget exhausted', nodes: 0};
   const memo = new Map();
   const equivalent = new Map();
   const transforms = checkedSymmetries(board.rules);
