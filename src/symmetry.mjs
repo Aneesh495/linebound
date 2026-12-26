@@ -48,3 +48,31 @@ export function describeSymmetry(board) {
   if (orbit * stabilizer !== unique.length) throw new Error('Invalid rule symmetry group');
   return {applicable:true,group:unique.length,stabilizer,orbit,canonical:states.sort()[0]};
 }
+
+/** Exact legal-action partition under the colored position stabilizer.
+ * It is a diagnostic only; callers must not treat geometric equivalents as
+ * independently proved solver outcomes. The legal set itself must be fixed.
+ */
+export function describeActionOrbits(board) {
+  const maps = checkedSymmetries(board.rules);
+  if (!maps.length) return {applicable:false,stabilizer:null,legal:null,orbits:null,fixedCounts:null};
+  const unique = [...new Map(maps.map(mapping => [mapping.join(','), mapping])).values()];
+  const legal = [...board.legalMoves()].sort((a,b)=>a-b);
+  const legalSet = new Set(legal);
+  const stabilizer = unique.filter(mapping =>
+    [...board.stones].every(([id,side]) => board.stones.get(mapping[id]) === side) &&
+    legal.every(id => legalSet.has(mapping[id])));
+  const unseen = new Set(legal);
+  const orbits = [];
+  for (const id of legal) {
+    if (!unseen.has(id)) continue;
+    const orbit = [...new Set(stabilizer.map(mapping => mapping[id]))].sort((a,b)=>a-b);
+    for (const member of orbit) unseen.delete(member);
+    orbits.push(orbit);
+  }
+  const fixedCounts = stabilizer.map(mapping => legal.filter(id => mapping[id] === id).length);
+  if (unseen.size || fixedCounts.reduce((a,b)=>a+b,0) !== stabilizer.length * orbits.length) {
+    throw new Error('Invalid action symmetry partition');
+  }
+  return {applicable:true,stabilizer:stabilizer.length,legal,orbits,fixedCounts};
+}
