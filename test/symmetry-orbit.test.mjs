@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {Board} from '../src/board.mjs';
+import {placementOrderProfile} from '../src/cohort_order.mjs';
 import {describeSymmetry, describeActionOrbits, describeCohortOrbits} from '../src/symmetry.mjs';
 
 const make=(rules,moves=[])=>Board.load({version:1,rules,moves});
@@ -144,4 +145,41 @@ test('every one-stone cohort agrees with independent geometric orbit coverage',(
   assert.equal(thin.group,2);
   assert.equal(thin.closureSize,2);
   assert.equal(thin.missing,1);
+});
+
+
+test('placement inclusion width exceeds ply layers in an observed fictional cohort',()=>{
+  const rules={rows:3,cols:3,k:3};
+  const cohort=[[0],[1],[2],[3,4],[5,6]].map(m=>make(rules,m));
+  const report=placementOrderProfile(cohort);
+  assert.equal(report.width,5);
+  assert.equal(report.plyLayerLowerBound,3);
+  assert.equal(report.antichain.length,5);
+  assert.deepEqual(placementOrderProfile([...cohort].reverse()),report);
+  assert.deepEqual(placementOrderProfile([...cohort,cohort[0]]),report);
+  assert.equal(placementOrderProfile([cohort[0],make({rows:4,cols:4,k:3})]),null);
+});
+
+test('observed placement-order witnesses agree with all 256 subset cohorts',()=>{
+  const rules={rows:3,cols:3,k:3};
+  const states=[[],[0],[1],[2],[3,4],[5,6],[0,4],[0,4,1]].map(m=>make(rules,m));
+  const strict=(a,b)=>a.stones.size<b.stones.size&&[...a.stones].every(([i,s])=>b.stones.get(i)===s);
+  const key=b=>JSON.stringify([...b.stones].sort((a,b)=>a[0]-b[0]));
+  for(let mask=0;mask<256;mask++){
+    const cohort=states.filter((_,i)=>mask>>i&1);
+    let oracle=0;
+    for(let sub=0;sub<(1<<cohort.length);sub++){
+      const chosen=cohort.filter((_,i)=>sub>>i&1);
+      if(chosen.every(a=>chosen.every(b=>!strict(a,b))))oracle=Math.max(oracle,chosen.length);
+    }
+    const r=placementOrderProfile(cohort);
+    assert.equal(r.width,oracle);
+    assert.equal(r.antichain.length,oracle);
+    assert.equal(r.chains.length,oracle);
+    assert.ok(r.plyLayerLowerBound<=oracle);
+    assert.deepEqual(r.chains.flat().sort(),cohort.map(key).sort());
+    const map=new Map(cohort.map(b=>[key(b),b]));
+    assert.ok(r.antichain.every(a=>r.antichain.every(b=>!strict(map.get(a),map.get(b)))));
+    assert.ok(r.chains.every(chain=>chain.every((b,i)=>i===0||strict(map.get(chain[i-1]),map.get(b)))));
+  }
 });
