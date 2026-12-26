@@ -87,3 +87,35 @@ export function placementCompatibilityProfile(boards) {
   const groups=best.map(g=>({members:g,union:[...new Map(g.flatMap(i=>[...boards[i].stones])).entries()].sort((a,b)=>a[0]-b[0])}));
   return {minimum:best.length,groups,greedyCount:greedy.length};
 }
+
+/** Compare two recorded fictional board histories reaching the same colored
+ * placement under identical rules. Per-color inversion counts are the minimum
+ * adjacent swaps in the respective color subsequences as abstract lists.
+ * A swap need not preserve legal intermediate board positions. */
+export function historyOrderDistance(first, second) {
+  if (JSON.stringify(first.rules)!==JSON.stringify(second.rules) ||
+      first.history.length!==second.history.length ||
+      first.stones.size!==second.stones.size ||
+      [...first.stones].some(([id,side])=>second.stones.get(id)!==side)) return null;
+  const perColor=[1,2].map(player=>{
+    const a=first.history.filter(m=>m.player===player).map(m=>m.id);
+    const b=second.history.filter(m=>m.player===player).map(m=>m.id);
+    const index=new Map(b.map((id,i)=>[id,i+1]));
+    if(a.length!==b.length || index.size!==b.length ||
+       new Set(a).size!==a.length || a.some(id=>!index.has(id))) return null;
+    // Prefix frequencies of positions in the second record.
+    const tree=new Uint32Array(b.length+1);
+    let disagreements=0, seen=0;
+    for(const id of a){
+      const rank=index.get(id);
+      let smaller=0;
+      for(let k=rank;k>0;k-=k&-k)smaller+=tree[k];
+      disagreements+=seen-smaller;
+      for(let k=rank;k<tree.length;k+=k&-k)tree[k]++;
+      seen++;
+    }
+    return {player,labels:a.length,disagreements,parity:disagreements%2};
+  });
+  if(perColor.some(x=>x===null))return null;
+  return {perColor,total:perColor.reduce((acc,x)=>acc+x.disagreements,0)};
+}
