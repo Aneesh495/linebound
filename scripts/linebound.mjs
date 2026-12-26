@@ -5,7 +5,7 @@ import {dirname} from 'node:path';
 import {Board} from '../src/board.mjs';
 import {branchOverlap} from '../src/branch-overlap.mjs';
 import {exact} from '../src/exact.mjs';
-import {describeSymmetry} from '../src/symmetry.mjs';
+import {describeSymmetry, describeActionOrbits} from '../src/symmetry.mjs';
 import {proofTree} from '../src/proof-tree.mjs';
 import {treeGate} from './tree-gate.mjs';
 import {verifyCertificate} from '../src/oracle.mjs';
@@ -23,6 +23,7 @@ if (command === '--help' || command === '-h' || command === 'help') {
     '  move-support PATH            Enumerate exact root move outcomes on bounded positions',
     '  branch-overlap PATH [DEPTH]  Exact bounded root-action reachability overlap',
     '  symmetry PATH                Report exact rule-preserving position orbit and stabilizer',
+    '  action-orbits PATH           Partition legal actions under the current colored stabilizer',
     '  analyze PATH                 Analyze a position and include a verified certificate when one is found',
     '  tree-proof [PATH]            Search a position with at most 14 empty cells, or run the tree gate',
     '  verify-proof [PATH] [PROOF]  Recheck a saved proof packet, a position with a certificate, or the demo',
@@ -34,7 +35,7 @@ if (command === '--help' || command === '-h' || command === 'help') {
 }
 const show = value => console.log(JSON.stringify(value, null, 2));
 try {
-  const arity = {'branch-overlap': 2, analyze: 1, symmetry: 1, 'move-support': 1, 'tree-proof': 1, exact: 0, stress: 0, arena: 0,
+  const arity = {'branch-overlap': 2, analyze: 1, symmetry: 1, 'action-orbits': 1, 'move-support': 1, 'tree-proof': 1, exact: 0, stress: 0, arena: 0,
     prove: 0, demo: 1, 'verify-proof': 2, acceptance: 1, verify: 1};
   const count = extra.length + Number(path !== undefined) + Number(proofPath !== undefined);
   if (Object.hasOwn(arity, command) && count > arity[command]) {
@@ -55,6 +56,11 @@ try {
     case 'symmetry': {
       if (!path) throw new Error('Provide POSITION=/path/to/position.json');
       show(describeSymmetry(Board.load(await json(path))));
+      break;
+    }
+    case 'action-orbits': {
+      if (!path) throw new Error('Provide POSITION=/path/to/position.json');
+      show(describeActionOrbits(Board.load(await json(path))));
       break;
     }
     case 'analyze': {
@@ -110,7 +116,7 @@ try {
     }
     case 'acceptance': await accept(path ?? 'evidence/full'); break;
     case 'verify': await verify(path ?? 'evidence/full'); break;
-    default: throw new Error('Choose move-support, branch-overlap, symmetry, analyze, exact, stress, arena, prove, tree-proof, demo, verify-proof, acceptance, or verify');
+    default: throw new Error('Choose move-support, branch-overlap, symmetry, action-orbits, analyze, exact, stress, arena, prove, tree-proof, demo, verify-proof, acceptance, or verify');
   }
 } catch (error) {
   // Command-line mistakes such as a missing file or malformed JSON get one line,
