@@ -76,3 +76,51 @@ export function describeActionOrbits(board) {
   }
   return {applicable:true,stabilizer:stabilizer.length,legal,orbits,fixedCounts};
 }
+
+/** Audit observed colored-board cohorts under the actual rule-preserving
+ * symmetry group. A repeated snapshot contributes no new state. A partially
+ * observed orbit must not be counted as a fully represented raw orbit.
+ * This analyzes stone placements, not move histories or game outcomes.
+ */
+export function describeCohortOrbits(boards) {
+  if (!Array.isArray(boards) || !boards.length || boards.length > 10000) return null;
+  const first = boards[0];
+  const rulesKey = JSON.stringify(first.rules);
+  const maps = checkedSymmetries(first.rules);
+  if (!maps.length) return null;
+  const unique = [...new Map(maps.map(mapping => [mapping.join(','), mapping])).values()];
+  const identity = Array.from({length:first.area}, (_, id)=>id);
+  const buckets = new Map();
+  let observed = 0;
+  for (const board of boards) {
+    if (JSON.stringify(board.rules) !== rulesKey) return null;
+    const encode = mapping => [...board.stones]
+      .map(([id,side])=>mapping[id]*2+side-1).sort((a,b)=>a-b).join(',');
+    const actual = encode(identity);
+    const transformed = new Set(unique.map(encode));
+    const canonical = [...transformed].sort()[0];
+    if (unique.length % transformed.size) return null;
+    let bucket = buckets.get(canonical);
+    if (!bucket) {
+      bucket = {orbitSize:transformed.size, observed:new Set()};
+      buckets.set(canonical,bucket);
+    }
+    if (bucket.orbitSize !== transformed.size) return null;
+    if (!bucket.observed.has(actual)) {
+      observed++;
+      bucket.observed.add(actual);
+    }
+  }
+  const orbits = [...buckets.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0)
+    .map(([canonical,{orbitSize,observed}])=>({
+      canonical, orbitSize, stabilizer:unique.length/orbitSize,
+      observed:observed.size, missing:orbitSize-observed.size,
+    }));
+  const closureSize = orbits.reduce((sum,row)=>sum+row.orbitSize,0);
+  return {
+    group:unique.length, inputs:boards.length, uniqueObserved:observed,
+    duplicates:boards.length-observed, representedOrbits:orbits.length,
+    closureSize, missing:closureSize-observed,
+    closedUnderSymmetry:closureSize===observed, orbits,
+  };
+}
