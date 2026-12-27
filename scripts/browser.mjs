@@ -1,4 +1,5 @@
 import {verifyCertificate} from '../src/oracle.mjs';
+import {awaitStartup} from './startup-wait.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {access, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
@@ -293,6 +294,8 @@ const browser = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking',
   '--no-first-run', '--disable-breakpad', '--disable-crash-reporter', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank',
 ], {stdio: 'ignore'});
+let browserError;
+browser.once('error', error => { browserError = error; });
 let socket;
 let session;
 try {
@@ -301,7 +304,12 @@ try {
     server.once('exit', code => fail(new Error('Server exited: ' + code)));
     server.stdout.once('data', data => done(data.toString().trim().split(' ').at(-1)));
   });
-  const port = await until(async () => (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0], 'Chrome startup');
+  const port = await awaitStartup(
+    async () => (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0],
+    () => browserError ? browserError.message
+      : browser.exitCode !== null ? 'exit ' + browser.exitCode
+      : browser.signalCode ? 'signal ' + browser.signalCode : null,
+  );
   const endpoint = 'http://127.0.0.1:' + port;
   const pages = await (await fetch(endpoint + '/json/list')).json();
   socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl);
