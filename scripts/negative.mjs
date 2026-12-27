@@ -4,6 +4,17 @@ import {cp, mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {json, jsonl, manifest, write, writeLines} from './evidence.mjs';
 
+const args = process.argv.slice(2);
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('Usage: node scripts/negative.mjs [EVIDENCE_DIR] [OUTPUT_JSON]');
+  console.log('Copy an evidence bundle, apply negative controls, and require verification to reject each one.');
+  process.exit(0);
+}
+if (args.some(arg => arg.startsWith('-'))) {
+  console.error('Usage: node scripts/negative.mjs [EVIDENCE_DIR] [OUTPUT_JSON]');
+  process.exit(2);
+}
+
 const evidence = resolve(process.argv[2] ?? 'evidence/full');
 const destination = resolve(process.argv[3] ?? 'build/negative.json');
 const scratch = await mkdtemp(join(dirname(evidence), '.negative-'));
