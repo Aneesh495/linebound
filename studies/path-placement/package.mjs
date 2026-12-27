@@ -34,7 +34,9 @@ function header(name,size) {
   return h;
 }
 
-if(process.argv.length!==3) {
+if(process.argv.length===3 && (process.argv[2]==='--help' || process.argv[2]==='-h')) {
+  console.log('usage: node studies/path-placement/package.mjs OUTPUT.tar');
+}else if(process.argv.length!==3 || process.argv[2].startsWith('-')) {
   console.error('usage: node studies/path-placement/package.mjs OUTPUT.tar');
   process.exitCode=1;
 }else{
