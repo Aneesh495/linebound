@@ -6,7 +6,7 @@ export const MAX_CELLS = 4096;
 
 export function validateRows(rows) {
   if (!Array.isArray(rows) || rows.length > MAX_CELLS ||
-      rows.some(row => typeof row !== 'string' || row.length > MAX_ROW || /[^.#]/.test(row)) ||
+      Array.from(rows).some(row => typeof row !== 'string' || row.length > MAX_ROW || /[^.#]/.test(row)) ||
       rows.reduce((n,row) => n + row.length, 0) > MAX_CELLS) {
     throw new RangeError('Expected bounded rows of available dots and blocked hashes');
   }
