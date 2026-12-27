@@ -7,6 +7,16 @@ import {resolve, join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as delay} from 'node:timers/promises';
 
+const cliArgs = process.argv.slice(2);
+if (cliArgs.includes('--help') || cliArgs.includes('-h')) {
+  console.log('Usage: node scripts/browser.mjs [OUTPUT_DIR] [--smoke]');
+  process.exit(0);
+}
+if (cliArgs[0]?.startsWith('-') && cliArgs[0] !== '--smoke') {
+  console.error('Usage: node scripts/browser.mjs [OUTPUT_DIR] [--smoke]');
+  process.exit(2);
+}
+
 const output = resolve(process.argv[2] ?? 'build/browser');
 const smokeOnly = process.argv.slice(3).includes('--smoke');
 const candidates = [
