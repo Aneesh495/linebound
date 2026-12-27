@@ -70,3 +70,13 @@ test('hard length 256 exact mex and winning child controls with bounds',()=>{
   assert.throws(()=>analyzePathPosition(Array(17).fill('.'.repeat(256))));
   assert.throws(()=>movePosition(['#'],0,0));
 });
+
+
+test('sparse synthetic row arrays fail the study domain check',()=>{
+  const emptyRows=Array(2);
+  assert.throws(()=>availableRuns(emptyRows),RangeError);
+  const sparse=['..','#.'];
+  delete sparse[1];
+  assert.throws(()=>analyzePathPosition(sparse),RangeError);
+  assert.deepEqual(availableRuns(['','..']),[{row:1,start:0,length:2}]);
+});
