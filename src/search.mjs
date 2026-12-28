@@ -8,6 +8,24 @@ const DEFAULTS = {nodes: 800, time: 700, depth: 3, width: 12, scan: 1800, fork: 
 
 function elapsedDeadline(settings) { return performance.now() + settings.time; }
 
+function integerControl(name, value, minimum = 0) {
+  if (!Number.isSafeInteger(value) || value < minimum) {
+    throw new RangeError(name + ' must be a safe integer >= ' + minimum);
+  }
+}
+
+function checkDeadline(deadline) {
+  if (!(deadline === Infinity || Number.isFinite(deadline))) throw new RangeError('Invalid search deadline');
+}
+
+function validateControls(settings) {
+  validateBudget(settings.nodes, settings.time);
+  integerControl('width', settings.width, 1);
+  for (const key of ['scan', 'depth', 'fork', 'horizonFork', 'chains']) integerControl(key, settings[key]);
+  integerControl('chainNodes', settings.chainNodes ?? 48);
+  if (settings.deadline !== undefined) checkDeadline(settings.deadline);
+}
+
 function fallback(board) {
   const center = board.id(Math.floor(board.rules.rows / 2), Math.floor(board.rules.cols / 2));
   return board.legal(center) ? center : board.legalMoves().next().value ?? null;
@@ -41,6 +59,9 @@ function* activeFrontier(board) {
 }
 
 export function rank(board, {scan = 1800, width = 12, graph = null, attackOnly = false, deadline = Infinity} = {}) {
+  integerControl('width', width, 1);
+  integerControl('scan', scan);
+  checkDeadline(deadline);
   const turn = board.turn;
   const ranked = [];
   const row = Math.floor(board.rules.rows / 2);
@@ -85,7 +106,7 @@ function probeImmediate(board, player, ply, budget) {
 
 export function tactics(board, options = {}) {
   const settings = {...DEFAULTS, ...options};
-  validateBudget(settings.nodes, settings.time);
+  validateControls(settings);
   const deadline = settings.deadline ?? elapsedDeadline(settings);
   const attacker = board.turn;
   const inspect = (player, ply, limit) => probeImmediate(board, player, ply, {...settings, deadline, limit});
@@ -135,7 +156,7 @@ export function tactics(board, options = {}) {
 
 export function search(board, options = {}) {
   const settings = {...DEFAULTS, ...options};
-  validateBudget(settings.nodes, settings.time);
+  validateControls(settings);
   const deadline = elapsedDeadline(settings);
   if (board.done) return {status: 'exact', outcome: board.winner ? 'loss' : 'draw', move: null, nodes: 0};
   if (board.empty <= 16 && settings.allowExact !== false) {
