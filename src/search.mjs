@@ -58,12 +58,38 @@ function* activeFrontier(board) {
   for (const id of board.frontier.keys()) if (!recent.has(id)) yield id;
 }
 
+// Keep the worst retained entry at index 0; ties use the original numeric id order.
+const compareRank = (a, b) => b.score - a.score || a.id - b.id;
+function retainRank(heap, item, limit) {
+  if (heap.length < limit) {
+    let i = heap.length;
+    heap.push(item);
+    while (i > 0) {
+      const parent = (i - 1) >>> 1;
+      if (compareRank(heap[i], heap[parent]) <= 0) break;
+      [heap[i], heap[parent]] = [heap[parent], heap[i]];
+      i = parent;
+    }
+  } else if (compareRank(item, heap[0]) < 0) {
+    heap[0] = item;
+    let i = 0;
+    while (i * 2 + 1 < heap.length) {
+      let child = i * 2 + 1;
+      if (child + 1 < heap.length && compareRank(heap[child + 1], heap[child]) > 0) child++;
+      if (compareRank(heap[i], heap[child]) >= 0) break;
+      [heap[i], heap[child]] = [heap[child], heap[i]];
+      i = child;
+    }
+  }
+}
+
 export function rank(board, {scan = 1800, width = 12, graph = null, attackOnly = false, deadline = Infinity} = {}) {
   integerControl('width', width, 1);
   integerControl('scan', scan);
   checkDeadline(deadline);
   const turn = board.turn;
   const ranked = [];
+  const bounded = width * 4 < Math.min(scan, board.frontier.size);
   const row = Math.floor(board.rules.rows / 2);
   const col = Math.floor(board.rules.cols / 2);
   let visited = 0;
@@ -74,13 +100,15 @@ export function rank(board, {scan = 1800, width = 12, graph = null, attackOnly =
     const own = board.winsAt(id, turn) ? MATE : spansScore(board, id, turn);
     const other = attackOnly ? 0 :
       board.winsAt(id, 3 - turn) ? MATE * 0.85 : spansScore(board, id, 3 - turn);
-    ranked.push({id, score: own * 1.1 + other - (Math.abs(y - row) + Math.abs(x - col)) * 0.0001});
+    const item = {id, score: own * 1.1 + other - (Math.abs(y - row) + Math.abs(x - col)) * 0.0001};
+    if (bounded) retainRank(ranked, item, width);
+    else ranked.push(item);
   }
   if (!ranked.length) {
     const id = fallback(board);
     return id === null ? [] : [{id, score: 0}];
   }
-  ranked.sort((a, b) => b.score - a.score || a.id - b.id);
+  ranked.sort(compareRank);
   const short = ranked.slice(0, width);
   if (graph && board.rules.k <= Math.max(board.rules.rows, board.rules.cols)) {
     for (const candidate of short) {
