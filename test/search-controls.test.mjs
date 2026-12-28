@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Board} from '../src/board.mjs';
+import {rank, search, tactics} from '../src/search.mjs';
+
+test('bounded search rejects malformed work controls before traversal and preserves the board', () => {
+  const board=new Board({rows:6,cols:6,k:4});
+  board.play(board.id(2,2));
+  board.play(board.id(2,3));
+  const initial=board.position();
+  for (const bad of [{width:0},{width:1.5},{scan:NaN},{depth:-1},{fork:Infinity},{chains:-1},{horizonFork:'3'},{chainNodes:NaN}]) {
+    assert.throws(()=>search(board,{...bad,allowExact:false}),RangeError);
+    assert.deepEqual(board.position(),initial);
+  }
+  assert.throws(()=>rank(board,{width:0}),RangeError);
+  assert.throws(()=>rank(board,{scan:Infinity}),RangeError);
+  assert.throws(()=>tactics(board,{deadline:NaN}),RangeError);
+  const fallback=search(board,{depth:0,scan:0,fork:0,horizonFork:0,chains:0,nodes:0,time:0,allowExact:false});
+  assert.ok(board.legal(fallback.move));
+  assert.equal(fallback.status,'unknown');
+  assert.deepEqual(board.position(),initial);
+});
