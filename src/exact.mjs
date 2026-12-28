@@ -53,8 +53,14 @@ export function exact(board, {nodes = 300000, time = 3000, allMoves = false} = {
       if (shape !== null) equivalent.set(shape, -1);
       return -1;
     }
+    // With exactly one future opponent win, every legal reply other than
+    // occupying that square loses immediately. If opening rules forbid the
+    // blocking move, the position is a proved loss. Root support still
+    // evaluates every legal move independently, preserving exact tie order.
     let value = -1;
-    for (const move of board.legalMoves()) {
+    const replies = threat.done ? board.legalMoves() :
+      board.legal(threat.value) ? [threat.value] : [];
+    for (const move of replies) {
       board.play(move);
       let child;
       try { child = solve(); }
