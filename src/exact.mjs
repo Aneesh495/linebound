@@ -42,6 +42,17 @@ export function exact(board, {nodes = 300000, time = 3000, allMoves = false} = {
       if (shape !== null) equivalent.set(shape, 1);
       return 1;
     }
+    // With no winning move ourselves, two distinct legal wins for the
+    // opponent on the next ply cannot both be occupied by our single move.
+    // Adding our stone never removes an opponent stone or alters the length
+    // of an opponent run spanning a different still-empty square.
+    const threats = board.immediate(3 - board.turn, board.ply + 1);
+    const threat = threats.next();
+    if (!threat.done && !threats.next().done) {
+      memo.set(key, {signature, value: -1});
+      if (shape !== null) equivalent.set(shape, -1);
+      return -1;
+    }
     let value = -1;
     for (const move of board.legalMoves()) {
       board.play(move);

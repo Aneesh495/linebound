@@ -80,3 +80,39 @@ test('indexed immediate-win cutoff preserves literal minimax support and exact t
   // budget is conservative and independent of clock speed.
   assert.ok(nodes<6000, `expected substantive node reduction; visited ${nodes}`);
 });
+
+test('two distinct future opponent wins prove loss without searching all blocking replies',()=>{
+  let seed=991;
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0);
+  let cases=0,nodes=0;
+  for(const win of ['exact','at-least']){
+    let group=0,visits=0;
+    for(let i=0;i<140;i++){
+      const board=new Board({rows:3,cols:4,k:3,win,blocked:i%4===0?[0,11]:[]});
+      const steps=4+rng()%5;
+      for(let j=0;j<steps&&!board.done;j++){
+        const legal=[...board.legalMoves()];
+        board.play(legal[rng()%legal.length]);
+      }
+      if(board.done)continue;
+      const before=board.position(),hash=board.hash,expected=literal(board);
+      const result=exact(board,{allMoves:true,nodes:300000,time:30000});
+      assert.equal(result.status,'exact');
+      assert.deepEqual({value:result.value,moveValues:result.moveValues,optimalMoves:result.optimalMoves},expected);
+      assert.equal(result.move,expected.optimalMoves[0]);
+      assert.deepEqual(board.position(),before);
+      assert.equal(board.hash,hash);
+      group++;visits+=result.nodes;
+    }
+    cases+=group;nodes+=visits;
+    console.log(`double-threat cutoff ${win}: ${group} literal positions, ${visits} visited nodes`);
+  }
+  assert.equal(cases,214);
+  // Previous current main (own immediate cutoff only): 6,593 nodes on
+  // this independent seeded cohort. The new cutoff is an additional proof.
+  assert.ok(nodes<5200, `expected meaningful additional reduction, got ${nodes}`);
+  const board=Board.load({version:1,rules:{rows:3,cols:4,k:3,win:'exact',opening:'center-reply'},
+    moves:[6,0,7,4]});
+  const expected=literal(board),result=exact(board,{allMoves:true,nodes:300000,time:30000});
+  assert.deepEqual({value:result.value,moveValues:result.moveValues,optimalMoves:result.optimalMoves},expected);
+});
