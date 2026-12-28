@@ -33,6 +33,15 @@ export function exact(board, {nodes = 300000, time = 3000, allMoves = false} = {
     if (shape !== null && equivalent.has(shape)) return equivalent.get(shape);
     if (visited >= nodes || performance.now() >= deadline) throw expired;
     visited++;
+    // A legal immediate win attains the maximum minimax value. The indexed
+    // candidates are only a filter; immediate() checks legality and exact spans.
+    // Keep the root scan unchanged so its selected move and all-move support
+    // retain the documented ascending-id tie order.
+    if (!board.immediate().next().done) {
+      memo.set(key, {signature, value: 1});
+      if (shape !== null) equivalent.set(shape, 1);
+      return 1;
+    }
     let value = -1;
     for (const move of board.legalMoves()) {
       board.play(move);
