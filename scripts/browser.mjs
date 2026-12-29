@@ -113,6 +113,15 @@ async function runBrowser(session, home) {
   await session.send('Emulation.setDeviceMetricsOverride', {width: 1260, height: 900, deviceScaleFactor: 1, mobile: false});
   await session.send('Page.navigate', {url: home});
   await until(async () => (await status('turn')) === 'X to move', 'new board');
+  // A real pressed/released gesture can have no intervening pointermove.
+  // Releasing over a different cell must not silently place a stone.
+  await run('document.getElementById("board").scrollIntoView({block:"center"})');
+  const boardPoint = await run('(() => { const r = document.getElementById("board").getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()');
+  assert.equal(await run('document.elementFromPoint(' + boardPoint.x + ',' + boardPoint.y + ').id'), 'board');
+  await session.send('Input.dispatchMouseEvent', {type:'mousePressed', button:'left', clickCount:1, ...boardPoint});
+  await session.send('Input.dispatchMouseEvent', {type:'mouseReleased', button:'left', clickCount:1, x:boardPoint.x+40, y:boardPoint.y+40});
+  assert.equal(await status('ply'), '0 / 0', 'A displaced release is not a tap');
+  checks.push('displaced pointer release does not place');
   await run('document.getElementById("board").focus()');
   await session.key('Enter', 'Enter', 13);
   await session.key('ArrowLeft', 'ArrowLeft', 37);

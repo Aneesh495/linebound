@@ -26,6 +26,10 @@ export class GridView {
   }
 
   setBoard(board) {
+    // A gesture belongs to the board it began on. A replacement cannot
+    // inherit an old release or an overview transform.
+    this.pointers.clear();
+    this.mapBounds = null;
     this.board = board;
     this.focus = [Math.floor(board.rules.rows / 2), Math.floor(board.rules.cols / 2)];
     this.cell = Math.min(108, Math.max(18, Math.min(
@@ -46,6 +50,7 @@ export class GridView {
   }
 
   zoom(factor, x = this.canvas.clientWidth / 2, y = this.canvas.clientHeight / 2) {
+    if (!this.board) return;
     const before = this.cell;
     this.cell = Math.max(10, Math.min(128, before * factor));
     this.origin = [x - (x - this.origin[0]) * this.cell / before, y - (y - this.origin[1]) * this.cell / before];
@@ -172,6 +177,7 @@ export class GridView {
   bind() {
     const element = this.canvas;
     element.addEventListener('keydown', event => {
+      if (!this.board) return;
       const shifts = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]};
       if (event.key in shifts) {
         event.preventDefault();
@@ -188,11 +194,12 @@ export class GridView {
       }
     });
     element.addEventListener('wheel', event => {
+      if (!this.board) return;
       event.preventDefault();
       this.zoom(event.deltaY < 0 ? 1.12 : 1 / 1.12, event.offsetX, event.offsetY);
     }, {passive: false});
     element.addEventListener('pointerdown', event => {
-      if (event.button !== 0) return;
+      if (!this.board || event.button !== 0) return;
       element.setPointerCapture(event.pointerId);
       this.pointers.set(event.pointerId, {x: event.offsetX, y: event.offsetY, moved: false});
       if (this.pointers.size > 1) for (const point of this.pointers.values()) point.moved = true;
@@ -219,7 +226,9 @@ export class GridView {
     element.addEventListener('pointerup', event => {
       const point = this.pointers.get(event.pointerId);
       this.pointers.delete(event.pointerId);
-      if (!point || point.moved) return;
+      // The last pointermove may be coalesced or absent. Check the actual
+      // release displacement before treating this gesture as a tap.
+      if (!this.board || !point || point.moved || Math.hypot(event.offsetX - point.x, event.offsetY - point.y) > 4) return;
       const col = Math.floor((event.offsetX - this.origin[0]) / this.cell);
       const row = Math.floor((event.offsetY - this.origin[1]) / this.cell);
       const id = this.board.id(row, col);
