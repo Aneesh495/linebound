@@ -73,6 +73,11 @@ export class Board {
 
   *legalMoves() {
     if (this.done) return;
+    if (this.ply === 0 && this.rules.opening !== 'free') {
+      const id = this.id(Math.floor(this.rules.rows / 2), Math.floor(this.rules.cols / 2));
+      if (this.legal(id)) yield id;
+      return;
+    }
     for (let id = 0; id < this.area; id++) if (this.legal(id)) yield id;
   }
 
@@ -167,9 +172,15 @@ export class Board {
       .map(([id, player]) => id.toString(36) + ':' + player).join(',');
   }
 
-  *winningCandidates(player) {
+  *winningCandidates(player, ply = this.ply) {
     if (this.done) return;
     if (this.rules.k === 1) {
+      // At a forced first ply only the center can win. Respect the
+      // caller's hypothetical ply: future replies may be unrestricted.
+      if (ply === 0 && this.rules.opening !== 'free') {
+        yield this.id(Math.floor(this.rules.rows / 2), Math.floor(this.rules.cols / 2));
+        return;
+      }
       for (let id = 0; id < this.area; id++) yield id;
       return;
     }
@@ -185,7 +196,7 @@ export class Board {
 
   *immediate(player = this.turn, ply = this.ply) {
     const seen = new Set();
-    for (const id of this.winningCandidates(player)) {
+    for (const id of this.winningCandidates(player, ply)) {
       if (!seen.has(id) && this.legal(id, ply) && this.winsAt(id, player)) {
         seen.add(id);
         yield id;

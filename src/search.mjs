@@ -124,7 +124,7 @@ export function rank(board, {scan = 1800, width = 12, graph = null, attackOnly =
 function probeImmediate(board, player, ply, budget) {
   const first = [];
   let visited = 0;
-  for (const id of board.winningCandidates(player)) {
+  for (const id of board.winningCandidates(player, ply)) {
     if (visited++ >= budget.scan || performance.now() >= budget.deadline) return {first, complete: false};
     if (!first.includes(id) && board.legal(id, ply) && board.winsAt(id, player)) first.push(id);
     if (first.length === budget.limit) return {first, complete: false};
