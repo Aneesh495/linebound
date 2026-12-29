@@ -243,6 +243,11 @@ export class GridView {
     this.map.addEventListener('click', event => {
       if (!this.mapBounds) return;
       const {x, y, scale} = this.mapBounds;
+      const {rows, cols} = this.board.rules;
+      // The overview uses letterboxing for non-square boards. Padding
+      // is not a coordinate in the board and must not pan the view off it.
+      if (event.offsetX < x || event.offsetX >= x + cols * scale ||
+          event.offsetY < y || event.offsetY >= y + rows * scale) return;
       this.origin = [element.clientWidth / 2 - (event.offsetX - x) / scale * this.cell,
         element.clientHeight / 2 - (event.offsetY - y) / scale * this.cell];
       this.redraw();

@@ -58,3 +58,15 @@ test('keyboard and pointer events before board initialization are inert', () => 
   assert.doesNotThrow(() => canvas.emit('pointerup'));
   assert.deepEqual(placed, []);
 });
+
+test('overview padding cannot pan the board beyond its rendered bounds', () => {
+  const {map, view} = fixture();
+  view.mapBounds = {x: 100, y: 20, scale: 5};
+  const before = [...view.origin];
+  for (const [offsetX, offsetY] of [[99,35],[140,35],[110,19],[110,60]]) {
+    map.emit('click', {offsetX, offsetY});
+    assert.deepEqual(view.origin, before, 'click in blank overview padding must not move the board');
+  }
+  map.emit('click', {offsetX: 115, offsetY: 35});
+  assert.notDeepEqual(view.origin, before, 'click on actual miniature board still pans');
+});
