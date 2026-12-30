@@ -185,11 +185,15 @@ export function tactics(board, options = {}) {
 export function search(board, options = {}) {
   const settings = {...DEFAULTS, ...options};
   validateControls(settings);
-  const deadline = elapsedDeadline(settings);
+  const deadline = Math.min(elapsedDeadline(settings), settings.deadline ?? Infinity);
   if (board.done) return {status: 'exact', outcome: board.winner ? 'loss' : 'draw', move: null, nodes: 0};
+  const timedOut = nodes => ({status: 'unknown', move: fallback(board), score: null,
+    depth: 0, nodes, timedOut: true});
+  if (performance.now() >= deadline) return timedOut(0);
   if (board.empty <= 16 && settings.allowExact !== false) {
-    const result = exact(board, settings);
+    const result = exact(board, {...settings, deadline});
     if (result.status === 'exact') return result;
+    if (performance.now() >= deadline) return timedOut(result.nodes);
   }
   const drawDeadline = Math.min(deadline, performance.now() + Math.max(0, settings.time / 4));
   const proof = settings.drawProof !== false && noViableLine(board, drawDeadline);
