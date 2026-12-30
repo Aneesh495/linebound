@@ -47,3 +47,17 @@ test('caller deadline bounds both exact and tactical phases of search', () => {
     assert.deepEqual([board.position(),board.hash,board.longest],before);
   }
 });
+
+test('zero fork width disables fork expansion but keeps immediate proof', () => {
+  const quiet = new Board({rows:5, cols:5, k:3});
+  for (const id of [0, 5, 24, 6]) quiet.play(id);
+  const before = [quiet.position(), quiet.hash, [...quiet.longest]];
+  assert.equal(tactics(quiet, {fork:0, deadline:Infinity}), null);
+  assert.deepEqual([quiet.position(), quiet.hash, quiet.longest], before);
+
+  const immediate = new Board({rows:5, cols:5, k:3});
+  for (const id of [0, 5, 1, 6]) immediate.play(id);
+  const witness = tactics(immediate, {fork:0, deadline:Infinity});
+  assert.equal(witness?.kind, 'immediate');
+  assert.equal(witness?.move, 2);
+});

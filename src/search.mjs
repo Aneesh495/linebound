@@ -147,6 +147,9 @@ export function tactics(board, options = {}) {
     if (immediate !== undefined) {
       return {version: 1, kind: 'immediate', player: attacker, move: immediate};
     }
+    // Zero is a valid fork budget. Immediate proofs remain available, but
+    // ranking with width zero would incorrectly reject this caller option.
+    if (settings.fork === 0) return null;
     const ranked = rank(board, {scan: settings.scan, width: settings.fork, deadline, attackOnly: true});
     for (const {id} of ranked) {
       if (performance.now() >= deadline) break;
