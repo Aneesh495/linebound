@@ -141,3 +141,35 @@ test('paired frontier ranking benchmark including dense crossover', () => {
     console.log(`frontier=${board.frontier.size} scan=5000 width=${width}: paired medians ${median(before).toFixed(3)} -> ${median(after).toFixed(3)} ms`);
   }
 });
+
+
+test('single-pass rank derives win and heuristic from one four-axis projection', () => {
+  let oldCalls=0, newCalls=0, cases=0;
+  for (const win of ['exact','at-least']) {
+    const board=new Board({rows:160,cols:160,k:20,win});
+    for(let y=6;y<154;y+=10) for(let x=6;x<154;x+=10) board.play(board.id(y,x));
+    const original=board.spans;
+    let calls=0;
+    board.spans=function(...args){calls++;return original.apply(this,args)};
+    for(const width of [1,12,5000]) for(const attackOnly of [true,false]) {
+      const opts={scan:1800,width,attackOnly};
+      calls=0; const expected=literalRank(board,opts); const baseline=calls;
+      calls=0; const actual=rank(board,opts); const measured=calls;
+      assert.deepEqual(actual,expected);
+      assert.equal(measured*2,baseline);
+      oldCalls+=baseline;newCalls+=measured;cases++;
+    }
+    // A gap that either wins exactly or creates an overline must preserve
+    // the literal scorer's ordering and mate weighting, not just dense rows.
+    const tactical=new Board({rows:11,cols:13,k:5,win});
+    for(const col of [2,3,5,6,7]){
+      tactical.play(tactical.id(4,col));tactical.play(tactical.id(9,col*2%13));
+    }
+    for(const attackOnly of [true,false]){
+      assert.deepEqual(rank(tactical,{width:99,attackOnly}),literalRank(tactical,{width:99,attackOnly}));
+      cases++;
+    }
+  }
+  assert.equal(cases,16);
+  console.log('single-pass exact rank projections:', oldCalls, '->', newCalls, 'across',cases,'cases');
+});
