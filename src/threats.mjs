@@ -22,6 +22,9 @@ export function bestWindows(board, id, player) {
     for (let i = 0; i <= origin && i + k <= entries.length; i++) {
       const j = i + k;
       if (j <= origin || prefix[j][1] !== prefix[i][1]) continue;
+      const stones = prefix[j][0] - prefix[i][0];
+      // A later equal or weaker window cannot replace the first valid best.
+      if (best && stones <= best.stones) continue;
       const start = entries[i].cell;
       const end = entries[j - 1].cell;
       const step = dr * board.rules.cols + dc;
@@ -31,8 +34,7 @@ export function bestWindows(board, id, player) {
         board.get(board.id(firstRow - dr, firstCol - dc)) === player ||
         board.get(board.id(lastRow + dr, lastCol + dc)) === player
       )) continue;
-      const stones = prefix[j][0] - prefix[i][0];
-      if (!best || stones > best.stones) best = {axis, start, end, step, stones, i, j};
+      best = {axis, start, end, step, stones, i, j};
     }
     if (best) {
       const {i, j, ...window} = best;
