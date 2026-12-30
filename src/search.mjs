@@ -2,6 +2,7 @@ import {noViableLine} from './draw.mjs';
 import {livePotential} from './evaluation.mjs';
 import {exact, validateBudget} from './exact.mjs';
 import {ThreatGraph} from './threats.mjs';
+import {segmentWins} from './rules.mjs';
 
 const MATE = 100000;
 const DEFAULTS = {nodes: 800, time: 700, depth: 3, width: 12, scan: 1800, fork: 24, horizonFork: 3, chains: 0};
@@ -31,9 +32,12 @@ function fallback(board) {
   return board.legal(center) ? center : board.legalMoves().next().value ?? null;
 }
 
-function spansScore(board, id, player) {
+// rank already checked legality (empty cell). Derive the win and fallback
+// score from the same four spans, preserving exact-overline semantics.
+function rankScore(board, id, player, winScore) {
   let total = 0;
   for (const span of board.spans(id, player)) {
+    if (segmentWins(board.rules, span.length)) return winScore;
     if (board.rules.win === 'exact' && span.length > board.rules.k) continue;
     total += span.length * span.length;
   }
@@ -97,9 +101,9 @@ export function rank(board, {scan = 1800, width = 12, graph = null, attackOnly =
     if (visited++ >= scan || performance.now() >= deadline) break;
     if (!board.legal(id)) continue;
     const [y, x] = board.xy(id);
-    const own = board.winsAt(id, turn) ? MATE : spansScore(board, id, turn);
+    const own = rankScore(board, id, turn, MATE);
     const other = attackOnly ? 0 :
-      board.winsAt(id, 3 - turn) ? MATE * 0.85 : spansScore(board, id, 3 - turn);
+      rankScore(board, id, 3 - turn, MATE * 0.85);
     const item = {id, score: own * 1.1 + other - (Math.abs(y - row) + Math.abs(x - col)) * 0.0001};
     if (bounded) retainRank(ranked, item, width);
     else ranked.push(item);
