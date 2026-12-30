@@ -20,3 +20,25 @@ test('bounded search rejects malformed work controls before traversal and preser
   assert.equal(fallback.status,'unknown');
   assert.deepEqual(board.position(),initial);
 });
+
+// An already-expired caller deadline is deterministic: neither a small exact
+// search nor the large-board tactical path may start work beyond it.
+test('caller deadline bounds both exact and tactical phases of search', () => {
+  for (const size of [3, 9]) {
+    const board = new Board({rows:size, cols:size, k:3});
+    for (const id of [0,size,1,size+1]) board.play(id);
+    const before = [board.position(), board.hash, [...board.longest]];
+    for (const allowExact of [true, false]) {
+      const stopped = search(board, {deadline:-1, time:5000, allowExact});
+      assert.equal(stopped.status, 'unknown');
+      assert.equal(stopped.nodes, 0);
+      assert.equal(stopped.timedOut, true);
+      assert.ok(board.legal(stopped.move));
+      assert.deepEqual([board.position(),board.hash,board.longest],before);
+    }
+    const positive = search(board, {deadline:Infinity,time:5000});
+    assert.equal(positive.outcome, 'win');
+    assert.equal(positive.move, 2);
+    assert.deepEqual([board.position(),board.hash,board.longest],before);
+  }
+});
